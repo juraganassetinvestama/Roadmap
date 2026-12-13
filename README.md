@@ -1,24 +1,21 @@
-# BizPlanner
+# BizPlanner — JURAGAN Group
 
-Aplikasi offline (PWA) untuk mengembangkan bisnis:
+Aplikasi offline (PWA) untuk memecah setiap **ide** menjadi **langkah** & **milestone**, lengkap dengan **Business Model Canvas** per ide.
 
-- 🧩 **Business Model Canvas**: 9 blok dengan catatan tempel
-- 🚩 **Milestone**: target, tenggat, status, progres, PIC
-- 🗺️ **Roadmap**: bagan waktu otomatis dari milestone
-- 📈 **KPI & Grafik**: tren angka penting vs target
-- 🏢 **Bagan Organisasi**
-- ☁️ **Data & Google**: cadangan .json, ekspor/impor CSV untuk Google Sheets
+Data awal diambil dari `Roadmap.xlsx`: 41 ide (action item), 216 langkah, 138 milestone.
 
-Data tersimpan di browser perangkat masing-masing (localStorage). Rutin unduh cadangan `.json`.
+## Isi
+- **Ide**: 41 ide dengan status, unit bisnis, tujuan, langkah, dan milestone.
+- **Milestone**: semua milestone, urut waktu (terlambat, bulan ini, berikutnya, belum dijadwalkan).
+- **Canvas**: Business Model Canvas untuk setiap ide.
+- Menu ⋯: simpan/buka cadangan (.json), salin ke Google Sheets, unduh CSV, cetak.
+
+Data tersimpan di browser perangkat masing-masing (localStorage), tidak di repo ini.
+
+## File
+- `index.html`, `app.js`, `seed.js`, `sw.js`, `manifest.webmanifest`: versi PWA (bisa diinstal & offline).
+- `BizPlanner-satu-file.html`: semua dalam satu file, untuk dibuka langsung atau ditempel di Google Sites (Sisipkan → Sematkan → Sematkan kode).
 
 ## Instal di Android
-
-1. Aktifkan **Settings → Pages**, isi Source dengan *Deploy from a branch*, pilih `main` dan `/ (root)`.
-2. Buka **https://juraganassetinvestama.github.io/Roadmap/** di Chrome Android.
-3. Ketuk **📲 Instal** atau menu ⋮ → **Instal aplikasi**.
-
-Setelah terinstal, aplikasi bisa dipakai tanpa internet.
-
-## Pakai di laptop
-
-Buka `index.html` langsung di browser, atau buka alamat GitHub Pages di atas lalu instal dari Chrome/Edge.
+Hosting gratis dari repo private: Cloudflare Pages / Netlify (hubungkan repo ini, tanpa build command). Atau jadikan repo public lalu aktifkan GitHub Pages (Settings → Pages → `main` / root).
+Buka alamatnya di Chrome Android → menu ⋯ → **Instal aplikasi**.

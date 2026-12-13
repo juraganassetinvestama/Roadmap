@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f5f1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<title>BizPlanner</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--mut:#76756f;--faint:#a9a8a1;--ln:#e7e5df;--acc:#1f6f5c;--acc2:#e5f1ec;--warn:#b42318;--warn2:#fdecea;--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+input,textarea{border:0;outline:0;background:none}
+.wrap{max-width:720px;margin:0 auto;padding:0 18px}
+.wide{max-width:1240px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:rgba(246,245,241,.92);backdrop-filter:blur(10px)}
+.top .wrap{display:flex;align-items:center;gap:10px;height:58px;max-width:1240px}
+.brand{width:30px;height:30px;border-radius:9px;background:var(--acc);display:grid;place-items:center;flex:none}
+#bizName{font-weight:650;font-size:17px;flex:1;min-width:0;padding:6px 8px;margin-left:-8px;border-radius:8px}
+#bizName:focus{background:#fff}
+.icon-btn{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:var(--mut)}
+.icon-btn:hover{background:#ecebe6}
+
+/* nav */
+nav{display:flex;gap:4px}
+nav button{display:flex;align-items:center;gap:7px;padding:8px 14px;border-radius:10px;color:var(--mut);font-weight:550}
+nav button svg{width:18px;height:18px}
+nav button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+@media(max-width:720px){
+  .top{backdrop-filter:none;background:var(--bg)}
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--ln);padding:6px 8px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+  nav button{flex-direction:column;gap:2px;font-size:11.5px;padding:6px 14px;flex:1}
+  nav button.on{box-shadow:none;background:none;color:var(--acc)}
+  main{padding-bottom:90px}
+}
+
+main{padding:8px 0 40px}
+.view{display:none}.view.on{display:block}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:14px 0 16px}
+.head h1{font-size:26px;letter-spacing:-.02em;margin:0;line-height:1.15}
+.head p{margin:4px 0 0;color:var(--mut);font-size:14px}
+.btn{background:var(--acc);color:#fff;padding:10px 16px;border-radius:11px;font-weight:600;white-space:nowrap}
+.btn:active{transform:scale(.98)}
+.btn.soft{background:#fff;color:var(--ink);border:1px solid var(--ln)}
+
+/* chips */
+.chips{display:flex;gap:6px;overflow-x:auto;margin:0 -18px 14px;padding:0 18px;scrollbar-width:none}
+.chip{padding:6px 12px;border-radius:99px;border:1px solid var(--ln);background:#fff;color:var(--mut);font-size:13.5px;white-space:nowrap}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chip b{font-weight:600;margin-left:3px;opacity:.7}
+
+/* idea cards */
+.ideas{display:grid;gap:10px}
+.idea{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--ln);border-radius:var(--r);padding:16px 16px 14px;transition:border-color .15s}
+.idea:hover{border-color:#d3d1c9}
+.idea h3{margin:6px 0 2px;font-size:16.5px;font-weight:620;letter-spacing:-.01em}
+.idea p{margin:0;color:var(--mut);font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.idea .r1{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--mut)}
+.bar{height:5px;background:#efeee9;border-radius:99px;overflow:hidden;margin:12px 0 8px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.meta{font-size:13px;color:var(--mut);display:flex;gap:6px 14px;flex-wrap:wrap}
+.meta .next{color:var(--ink)}
+.meta .late{color:var(--warn)}
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:550}
+.st:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.st-ide{--c:#a9a8a1}.st-jalan{--c:#2f80ed}.st-tunda{--c:#e0a100}.st-selesai{--c:#1f9d55}
+
+.empty{text-align:center;padding:48px 20px;color:var(--mut);background:#fff;border:1px dashed #d8d6cf;border-radius:var(--r)}
+.empty h3{color:var(--ink);margin:0 0 6px;font-size:17px}
+.empty p{margin:0 0 16px;font-size:14px}
+
+/* milestone timeline */
+.grp{margin:22px 0 8px;display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:650;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.grp span{font-weight:500;letter-spacing:0}
+.grp.warn{color:var(--warn)}
+.list{background:#fff;border:1px solid var(--ln);border-radius:var(--r);overflow:hidden;margin:0;padding:0;list-style:none}
+.list li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--ln)}
+.list li:first-child{border-top:0}
+.list .tx{flex:1;min-width:0}
+.list .tx div{font-weight:520}
+.list .tx button{font-size:13px;color:var(--mut);text-align:left}
+.list .tx button:hover{color:var(--acc);text-decoration:underline}
+.list .d{font-size:13px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.list li.late .d{color:var(--warn);font-weight:600}
+.list li.done .tx div{color:var(--faint);text-decoration:line-through}
+details.donegrp summary{cursor:pointer;list-style:none}
+details.donegrp summary::-webkit-details-marker{display:none}
+
+/* checkbox */
+.ck{appearance:none;-webkit-appearance:none;width:22px;height:22px;flex:none;border:1.8px solid #c9c7bf;border-radius:7px;display:grid;place-items:center;cursor:pointer;margin:0;background:#fff}
+.ck:checked{background:var(--acc);border-color:var(--acc)}
+.ck:checked:after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.ck.round{border-radius:50%}
+
+/* sheet (idea detail) */
+.scrim{position:fixed;inset:0;background:rgba(20,20,18,.35);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.scrim.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;top:0;right:0;bottom:0;width:min(600px,100%);background:var(--bg);z-index:50;transform:translateX(100%);transition:transform .25s ease;overflow-y:auto;padding:0 22px 60px}
+#sheet.on{transform:none;box-shadow:-10px 0 40px rgba(0,0,0,.12)}
+.sh-top{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;justify-content:space-between;height:58px;margin:0 -22px;padding:0 14px;z-index:2}
+.back{display:flex;align-items:center;gap:4px;color:var(--mut);font-weight:550;padding:8px;border-radius:10px}
+.back:hover{background:#ecebe6}
+.t-title{width:100%;resize:none;font-size:25px;font-weight:680;letter-spacing:-.02em;line-height:1.2;padding:4px 0;margin-top:4px;overflow:hidden}
+.t-title::placeholder,.t-why::placeholder{color:var(--faint)}
+.seg{display:inline-flex;background:#ebeae4;border-radius:11px;padding:3px;margin:12px 0 4px;flex-wrap:wrap}
+.seg button{padding:6px 12px;border-radius:8px;font-size:13.5px;color:var(--mut);font-weight:550}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin:18px 0 4px}
+.t-why{width:100%;resize:none;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:10px 12px;min-height:64px;overflow:hidden}
+.t-why:focus{border-color:#bcbab2}
+.sec{margin-top:26px}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.sec-h h4{margin:0;font-size:15px;font-weight:650}
+.sec-h span{font-size:13px;color:var(--mut)}
+.chk{list-style:none;margin:0;padding:0;background:#fff;border:1px solid var(--ln);border-radius:var(--r);overflow:hidden}
+.chk li{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 12px;border-bottom:1px solid var(--ln)}
+.chk .txt{flex:1;min-width:0;padding:5px 0;resize:none;overflow:hidden;line-height:1.4;display:block}
+.chk li{align-items:flex-start}.chk li .ck{margin-top:4px}.chk li .x{margin-top:-1px}.chk .dt{margin-top:1px}
+.chk li.done .txt{color:var(--faint);text-decoration:line-through}
+.chk .dt{width:132px;font-size:13px;color:var(--mut);padding:4px 6px;border-radius:8px}
+.chk .dt:focus,.chk .dt:hover{background:#f3f2ee}
+.chk li.late .dt{color:var(--warn);font-weight:600}
+.x{width:30px;height:30px;border-radius:8px;color:var(--faint);font-size:19px;line-height:1;flex:none;opacity:.6}
+.x:hover{background:var(--warn2);color:var(--warn);opacity:1}
+.add{display:flex;align-items:center;gap:10px;padding:6px 8px 6px 12px}
+.add .plus{width:22px;text-align:center;color:var(--faint);font-size:20px;flex:none}
+.add input[name=t]{flex:1;min-width:0;padding:7px 0}
+.add input[name=t]::placeholder{color:var(--faint)}
+.add input[type=date]{width:132px;font-size:13px;color:var(--mut);padding:4px 6px;border-radius:8px;background:#f3f2ee}
+.add .go{font-size:13px;font-weight:600;color:var(--acc);padding:6px 10px;border-radius:8px}
+.add .go:hover{background:var(--acc2)}
+.chk:has(li) + .add,.chk + .add{}
+.box{background:#fff;border:1px solid var(--ln);border-radius:var(--r);overflow:hidden}
+.box .chk{border:0;border-radius:0}
+.del-idea{margin-top:36px;color:var(--warn);font-size:14px;font-weight:550;padding:8px 0}
+@media(max-width:520px){.chk .dt,.add input[type=date]{width:118px}#sheet{padding:0 16px 60px}.sh-top{margin:0 -16px}}
+
+/* canvas */
+#bmc{display:grid;grid-template-columns:repeat(10,1fr);gap:10px}
+.blk{background:#fff;border:1px solid var(--ln);border-radius:var(--r);padding:14px 14px 8px;display:flex;flex-direction:column;min-height:190px}
+.b-kp{grid-column:1/3;grid-row:1/3}.b-ka{grid-column:3/5;grid-row:1}.b-kr{grid-column:3/5;grid-row:2}
+.b-vp{grid-column:5/7;grid-row:1/3;background:var(--acc2);border-color:#cfe5dc}.b-cr{grid-column:7/9;grid-row:1}.b-ch{grid-column:7/9;grid-row:2}
+.b-cs{grid-column:9/11;grid-row:1/3}.b-cost{grid-column:1/6;grid-row:3;min-height:150px}.b-rev{grid-column:6/11;grid-row:3;min-height:150px}
+.blk h4{margin:0;font-size:14px;font-weight:650;display:flex;align-items:center;gap:7px}
+.blk h4 i{font-style:normal;font-size:11px;font-weight:700;color:var(--faint);border:1px solid var(--ln);border-radius:6px;padding:0 5px}
+.blk .hint{margin:3px 0 10px;font-size:12.5px;color:var(--mut);line-height:1.35}
+.blk ul{list-style:none;margin:0;padding:0}
+.blk li{display:flex;align-items:flex-start;gap:6px;padding:5px 0;border-top:1px dashed var(--ln);font-size:14px}
+.blk li:first-child{border-top:0}
+.blk li:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--acc);margin-top:9px;flex:none}
+.blk .bt{flex:1;min-width:0;outline:0;white-space:pre-wrap;word-break:break-word;border-radius:5px}
+.blk .bt:focus{background:#f6f5f1;box-shadow:0 0 0 4px #f6f5f1}
+.blk li .x{width:24px;height:24px;font-size:16px;opacity:0}
+.blk li:hover .x,.blk .bt:focus + .x{opacity:.6}
+.blk form{margin-top:auto;padding-top:6px}
+.blk form input{width:100%;padding:6px 0;font-size:14px}
+.blk form input::placeholder{color:var(--faint)}
+@media(hover:none){.blk li .x{opacity:.5}}
+@media(max-width:900px){#bmc{grid-template-columns:1fr}#bmc .blk{grid-column:auto;grid-row:auto;min-height:0}}
+
+/* menu */
+#menu{position:fixed;top:56px;right:max(14px,calc((100vw - 1240px)/2 + 14px));z-index:60;background:#fff;border:1px solid var(--ln);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.14);padding:6px;width:270px}
+#menu button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:9px;font-size:14px}
+#menu button small{display:block;color:var(--mut);font-size:12px}
+#menu button:hover{background:#f3f2ee}
+#menu hr{border:0;border-top:1px solid var(--ln);margin:5px 6px}
+#menu .warn{color:var(--warn)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:11px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:80;max-width:90vw}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.ulab{font-size:12px;color:var(--mut);background:#f1f0eb;padding:1px 8px;border-radius:6px;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr{display:flex;align-items:center;gap:10px;margin:12px 0 8px}.pr .bar{flex:1;margin:0}.pr span{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums;width:34px;text-align:right}
+select.chip.usel{appearance:auto;padding-right:8px;color:var(--ink);font:inherit;font-size:13.5px}
+.pick{display:flex;gap:8px;width:100%}.pick .sel{flex:1;min-width:0;font-weight:600}
+.cvbtn{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;text-align:left;font-weight:550}
+.cvbtn b{margin-left:auto;color:var(--mut)}
+.mini{display:grid;grid-template-columns:repeat(5,7px);grid-template-rows:7px 7px;gap:2px;flex:none}
+.mini i{background:#e7e5df;border-radius:2px}.mini i.on{background:var(--acc)}
+/* units */
+.ugrp{margin:26px 0 10px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.ugrp:first-child{margin-top:4px}
+.ugrp button.uh{text-align:left;min-width:0}
+.ugrp h2{margin:0;font-size:17px;letter-spacing:-.01em;font-weight:680}
+.ugrp small{display:block;color:var(--mut);font-size:12.5px;margin-top:1px}
+.ugrp .tag{display:inline-block;font-size:11px;font-weight:600;color:var(--acc);background:var(--acc2);padding:1px 7px;border-radius:6px;margin-left:6px;vertical-align:2px}
+.ugrp .cap{font-size:13px;color:var(--mut);white-space:nowrap;text-align:right}
+.ugrp .cap b{display:block;color:var(--ink);font-size:14px}
+.sel{width:100%;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:9px 12px;font:inherit;color:var(--ink);appearance:auto}
+dialog{border:0;border-radius:18px;padding:0;width:min(440px,94vw);background:var(--bg);box-shadow:0 20px 60px rgba(0,0,0,.25)}
+dialog::backdrop{background:rgba(20,20,18,.4)}
+dialog form{padding:22px}
+dialog h3{margin:0 0 14px;font-size:19px}
+dialog label{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin-bottom:12px}
+dialog input{display:block;width:100%;margin-top:5px;background:#fff;border:1px solid var(--ln);border-radius:11px;padding:9px 12px}
+dialog .row{display:flex;gap:10px}dialog .row label{flex:1}
+.dact{display:flex;gap:8px;align-items:center;margin-top:8px}.dact .sp{flex:1}
+.dact .del{color:var(--warn);font-weight:550;font-size:14px}
+@media print{.top,nav,#menu,.chips,.head .btn{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <span class="brand"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></span>
+  <input id="bizName" aria-label="Nama bisnis" placeholder="Nama bisnis">
+  <nav id="nav">
+    <button data-v="ide" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/></svg>Ide</button>
+    <button data-v="ms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22V3M5 4h11l-2 4 2 4H5"/></svg>Milestone</button>
+    <button data-v="bmc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 15h18M9 3v12M15 3v12M12 15v6"/></svg>Canvas</button>
+  </nav>
+  <button class="icon-btn" id="menuBtn" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+</div></header>
+
+<main>
+  <section class="view on wrap" id="v-ide">
+    <div class="head"><div><h1>Ide</h1><p id="ideSub"></p></div><button class="btn" id="newIdea">+ Ide</button></div>
+    <div class="chips" id="chips"></div>
+    <div class="ideas" id="ideas"></div>
+  </section>
+  <section class="view wrap" id="v-ms">
+    <div class="head"><div><h1>Milestone</h1><p id="msSub"></p></div></div>
+    <div id="msBody"></div>
+  </section>
+  <section class="view wrap wide" id="v-bmc">
+    <div class="head"><div><h1>Business Model Canvas</h1><p>Satu canvas untuk setiap ide. Tekan Enter untuk menambah, ketuk teks untuk mengubah.</p></div></div>
+    <div class="chips" id="bmcChips"></div>
+    <div id="bmc"></div>
+  </section>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside id="sheet" aria-label="Detail ide"></aside>
+
+<div id="menu" hidden>
+  <button data-m="install" hidden>📲 Instal aplikasi<small>Pasang di layar utama, bisa dipakai offline</small></button>
+  <button data-m="backup">Simpan cadangan<small>Unduh file .json (simpan di Google Drive)</small></button>
+  <button data-m="restore">Buka cadangan<small>Pulihkan dari file .json</small></button>
+  <hr>
+  <button data-m="copyPlan">Salin rencana ke Google Sheets<small>Lalu tempel (Ctrl+V) di sel A1</small></button>
+  <button data-m="copyBmc">Salin Canvas ke Google Sheets</button>
+  <button data-m="csv">Unduh rencana (.csv)</button>
+  <hr>
+  <button data-m="print">Cetak / PDF</button>
+  <button data-m="seed">Muat ulang data dari Roadmap.xlsx</button>
+  <button data-m="reset" class="warn">Hapus semua data</button>
+</div>
+<div id="toast"></div>
+<dialog id="unitDlg"><form method="dialog" id="unitForm">
+  <h3 id="unitTitle">Unit bisnis</h3>
+  <label>Nama unit<input name="name" required placeholder="Mis. Consumer Goods"></label>
+  <label>Entitas / PT<input name="entity" placeholder="Mis. PT JURAGAN ASET INVESTAMA"></label>
+  <div class="row"><label>Kebutuhan modal (Rp)<input name="capital" inputmode="numeric" placeholder="0"></label><label>Sudah dialokasikan (Rp)<input name="alloc" inputmode="numeric" placeholder="0"></label></div>
+  <label>Label<input name="tag" placeholder="Mis. Cashflow Machine / Asset Play" list="tagList"></label>
+  <datalist id="tagList"><option value="Cashflow Machine"><option value="Asset Play"></datalist>
+  <div class="dact"><button type="button" class="del" id="unitDel">Hapus unit</button><span class="sp"></span><button type="button" class="btn soft" id="unitCancel">Batal</button><button class="btn">Simpan</button></div>
+</form></dialog>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<script>
+const SEED={"name": "JURAGAN Group", "units": [{"id": "u1", "name": "Teknolog.ai — AI Company", "entity": "PT JURAGAN ASET INVESTAMA", "capital": 0, "alloc": 0, "tag": ""}, {"id": "u41", "name": "Consumer Goods", "entity": "PT JURAGAN ASET INVESTAMA", "capital": 100000000, "alloc": 65000000, "tag": "Cashflow Machine"}, {"id": "u86", "name": "JURAGAN — Financial Service", "entity": "PT JURAGAN ASET INVESTAMA", "capital": 250000000, "alloc": 250000000, "tag": ""}, {"id": "u120", "name": "Developer Properti", "entity": "PT JURAGAN ASET INVESTAMA", "capital": 500000000, "alloc": 475000000, "tag": "Asset Play"}, {"id": "u165", "name": "AgriVest — Agriculture Hulu-Hilir", "entity": "PT AGRIVEST TUNAS BERTUMBUH", "capital": 650000000, "alloc": 0, "tag": "Cashflow Machine"}, {"id": "u224", "name": "KOSZI — Rental Property", "entity": "PT JURAGAN ASET INVESTAMA", "capital": 1250000000, "alloc": 0, "tag": "Asset Play"}, {"id": "u276", "name": "JURAGAN — Perusahaan Efek", "entity": "PT JURAGAN ASET INVESTAMA", "capital": 2500000000, "alloc": 0, "tag": ""}, {"id": "u326", "name": "PETRONEOR", "entity": "PT PETRONEOR ENERGY RESOURCES", "capital": 5000000000, "alloc": 0, "tag": "Cashflow Machine"}, {"id": "u355", "name": "Juragan Emas", "entity": "PT JURAGAN LOGAM MULIA", "capital": 15000000000, "alloc": 0, "tag": "Asset Play"}, {"id": "u373", "name": "Juragan Aset Manajemen — Manajer Investasi", "entity": "PT JURAGAN ASET MANAJEMEN", "capital": 25000000000, "alloc": 0, "tag": ""}], "ideas": [{"id": "i13", "unit": "u1", "title": "Launch myKASIR", "why": "Aplikasi kasir untuk UMKM, dipakai dulu di outlet sendiri.", "status": "jalan", "steps": [{"id": "s2", "t": "Finalisasi fitur inti: transaksi, stok, laporan harian", "done": false}, {"id": "s3", "t": "Uji coba di outlet kopiBRU", "done": false}, {"id": "s4", "t": "Perbaiki masalah dari uji coba", "done": false}, {"id": "s5", "t": "Tentukan harga langganan", "done": false}, {"id": "s6", "t": "Siapkan halaman produk & cara daftar", "done": false}, {"id": "s7", "t": "Rilis ke Play Store / web", "done": false}, {"id": "s8", "t": "Tawarkan ke UMKM sekitar", "done": false}], "ms": [{"id": "m9", "t": "Dipakai harian di outlet sendiri", "date": "", "done": false}, {"id": "m10", "t": "Rilis publik", "date": "", "done": false}, {"id": "m11", "t": "10 pelanggan berbayar", "date": "", "done": false}, {"id": "m12", "t": "100 pelanggan berbayar", "date": "", "done": false}], "created": 13}, {"id": "i22", "unit": "u1", "title": "Launch agendas", "why": "", "status": "ide", "steps": [{"id": "s14", "t": "Tulis masalah yang diselesaikan & target pengguna", "done": false}, {"id": "s15", "t": "Tentukan fitur minimum (MVP)", "done": false}, {"id": "s16", "t": "Bangun MVP", "done": false}, {"id": "s17", "t": "Uji dengan 10 pengguna", "done": false}, {"id": "s18", "t": "Rilis", "done": false}], "ms": [{"id": "m19", "t": "MVP selesai", "date": "", "done": false}, {"id": "m20", "t": "10 pengguna uji", "date": "", "done": false}, {"id": "m21", "t": "Rilis publik", "date": "", "done": false}], "created": 22}, {"id": "i31", "unit": "u1", "title": "Launch BLAJARSkill", "why": "Platform belajar skill.", "status": "ide", "steps": [{"id": "s23", "t": "Pilih 3 kelas pertama", "done": false}, {"id": "s24", "t": "Susun kurikulum & rekam materi", "done": false}, {"id": "s25", "t": "Siapkan platform & pembayaran", "done": false}, {"id": "s26", "t": "Pre-sale ke audiens JURAGAN", "done": false}, {"id": "s27", "t": "Kumpulkan testimoni & perbaiki", "done": false}], "ms": [{"id": "m28", "t": "3 kelas siap jual", "date": "", "done": false}, {"id": "m29", "t": "Peluncuran", "date": "", "done": false}, {"id": "m30", "t": "100 siswa berbayar", "date": "", "done": false}], "created": 31}, {"id": "i40", "unit": "u1", "title": "Launch ERP", "why": "Satu sistem untuk keuangan, stok & SDM semua unit.", "status": "ide", "steps": [{"id": "s32", "t": "Petakan kebutuhan unit internal (F&B, Kos, Agri)", "done": false}, {"id": "s33", "t": "Putuskan: bangun sendiri atau pakai open-source (Odoo/ERPNext)", "done": false}, {"id": "s34", "t": "Implementasi modul keuangan & stok", "done": false}, {"id": "s35", "t": "Pakai di semua unit internal", "done": false}, {"id": "s36", "t": "Paketkan untuk klien luar", "done": false}], "ms": [{"id": "m37", "t": "Jalan di 1 unit internal", "date": "", "done": false}, {"id": "m38", "t": "Dipakai semua unit", "date": "", "done": false}, {"id": "m39", "t": "Klien eksternal pertama", "date": "", "done": false}], "created": 40}, {"id": "i55", "unit": "u41", "title": "Build brand Coffee — kopiBRU", "why": "Brand kopi yang jadi mesin arus kas.\n\nCatatan: di Excel tertulis deadline \"31 November 2026\", di sini diisi 30 Nov 2026.", "status": "jalan", "steps": [{"id": "s42", "t": "Standarisasi SOP & resep", "done": false}, {"id": "s43", "t": "Rekrut & latih barista", "done": false}, {"id": "s44", "t": "Pakai myKASIR untuk laporan harian", "done": false}, {"id": "s45", "t": "Marketing lokal tiap outlet buka", "done": false}, {"id": "s46", "t": "Tentukan indikator \"running smoothly\" (omzet, margin, review)", "done": false}], "ms": [{"id": "m47", "t": "Outlet Blora running smoothly", "date": "2026-08-31", "done": false}, {"id": "m48", "t": "Outlet Cepu running smoothly", "date": "2026-10-31", "done": false}, {"id": "m49", "t": "Roastery (sertifikasi, mesin, dll)", "date": "2026-11-30", "done": false}, {"id": "m50", "t": "Online shop", "date": "2026-11-30", "done": false}, {"id": "m51", "t": "Outlet Rembang", "date": "", "done": false}, {"id": "m52", "t": "Outlet Kudus", "date": "", "done": false}, {"id": "m53", "t": "Outlet Solo", "date": "", "done": false}, {"id": "m54", "t": "Outlet Ngawi", "date": "", "done": false}], "created": 55}, {"id": "i65", "unit": "u41", "title": "Build brand Bakery", "why": "", "status": "ide", "steps": [{"id": "s56", "t": "Riset produk & harga pesaing", "done": false}, {"id": "s57", "t": "Kembangkan resep & uji rasa", "done": false}, {"id": "s58", "t": "Tentukan dapur produksi (bisa gabung outlet kopi)", "done": false}, {"id": "s59", "t": "Desain brand & kemasan", "done": false}, {"id": "s60", "t": "Soft launch di outlet kopiBRU", "done": false}], "ms": [{"id": "m61", "t": "Menu final", "date": "", "done": false}, {"id": "m62", "t": "Soft launch", "date": "", "done": false}, {"id": "m63", "t": "Outlet / kanal penjualan mandiri pertama", "date": "", "done": false}, {"id": "m64", "t": "BEP bulanan", "date": "", "done": false}], "created": 65}, {"id": "i74", "unit": "u41", "title": "Build brand Fried Chicken", "why": "", "status": "ide", "steps": [{"id": "s66", "t": "Riset pasar & pesaing", "done": false}, {"id": "s67", "t": "Resep & bumbu standar", "done": false}, {"id": "s68", "t": "Hitung HPP & harga jual", "done": false}, {"id": "s69", "t": "Desain brand", "done": false}, {"id": "s70", "t": "Outlet percontohan", "done": false}], "ms": [{"id": "m71", "t": "Resep final", "date": "", "done": false}, {"id": "m72", "t": "Outlet percontohan buka", "date": "", "done": false}, {"id": "m73", "t": "BEP bulanan", "date": "", "done": false}], "created": 74}, {"id": "i85", "unit": "u41", "title": "Ekspansi outlet & franchise seluruh Indonesia", "why": "", "status": "ide", "steps": [{"id": "s75", "t": "Dokumentasi SOP lengkap (operasional, resep, keuangan)", "done": false}, {"id": "s76", "t": "Daftarkan merek di DJKI", "done": false}, {"id": "s77", "t": "Hitung paket & biaya kemitraan", "done": false}, {"id": "s78", "t": "Uji model kemitraan dengan 1–2 mitra", "done": false}, {"id": "s79", "t": "Siapkan syarat STPW waralaba (cek ketentuan terbaru)", "done": false}, {"id": "s80", "t": "Materi penawaran & rekrut mitra", "done": false}], "ms": [{"id": "m81", "t": "Merek terdaftar", "date": "", "done": false}, {"id": "m82", "t": "3 outlet sendiri profit", "date": "", "done": false}, {"id": "m83", "t": "Mitra pertama", "date": "", "done": false}, {"id": "m84", "t": "10 outlet mitra", "date": "", "done": false}], "created": 85}, {"id": "i98", "unit": "u86", "title": "Launch JURAGAN (Wealth Manager, Market RWA, Club, Education)", "why": "Super-app keuangan JURAGAN.", "status": "jalan", "steps": [{"id": "s87", "t": "Selesaikan fitur Wealth Manager (portofolio)", "done": false}, {"id": "s88", "t": "Selesaikan Market (RWA)", "done": false}, {"id": "s89", "t": "Selesaikan Club / komunitas", "done": false}, {"id": "s90", "t": "Selesaikan Education", "done": false}, {"id": "s91", "t": "Beta tertutup", "done": false}, {"id": "s92", "t": "Rilis di Play Store & web", "done": false}, {"id": "s93", "t": "Aktifkan paket langganan", "done": false}], "ms": [{"id": "m94", "t": "Beta tertutup 50 pengguna", "date": "", "done": false}, {"id": "m95", "t": "Rilis publik", "date": "", "done": false}, {"id": "m96", "t": "1.000 pengguna", "date": "", "done": false}, {"id": "m97", "t": "100 pelanggan berbayar", "date": "", "done": false}], "created": 98}, {"id": "i108", "unit": "u86", "title": "Konten JURAGAN di TikTok, YouTube, IG & FB", "why": "Mendatangkan pengguna untuk aplikasi.", "status": "ide", "steps": [{"id": "s99", "t": "Tentukan 3–5 pilar konten", "done": false}, {"id": "s100", "t": "Buat jadwal posting mingguan", "done": false}, {"id": "s101", "t": "Produksi konten per batch", "done": false}, {"id": "s102", "t": "Posting lintas platform", "done": false}, {"id": "s103", "t": "Evaluasi performa tiap bulan", "done": false}], "ms": [{"id": "m104", "t": "30 konten pertama", "date": "", "done": false}, {"id": "m105", "t": "1.000 followers", "date": "", "done": false}, {"id": "m106", "t": "10.000 followers", "date": "", "done": false}, {"id": "m107", "t": "100 pendaftar aplikasi dari konten", "date": "", "done": false}], "created": 108}, {"id": "i119", "unit": "u86", "title": "MBA & sertifikasi WMI, CFP, QWP, CFA", "why": "Kredibilitas & syarat izin.", "status": "ide", "steps": [{"id": "s109", "t": "Pilih program MBA & jadwal", "done": false}, {"id": "s110", "t": "Daftar & belajar WMI", "done": false}, {"id": "s111", "t": "Daftar & belajar CFP", "done": false}, {"id": "s112", "t": "Daftar & belajar QWP", "done": false}, {"id": "s113", "t": "Daftar & belajar CFA Level I", "done": false}], "ms": [{"id": "m114", "t": "Lulus WMI", "date": "", "done": false}, {"id": "m115", "t": "Lulus CFP", "date": "", "done": false}, {"id": "m116", "t": "Lulus QWP", "date": "", "done": false}, {"id": "m117", "t": "Lulus CFA Level I", "date": "", "done": false}, {"id": "m118", "t": "MBA selesai", "date": "", "done": false}], "created": 119}, {"id": "i135", "unit": "u120", "title": "Tanah strategis Blora > 1.500 m² → Perumahan Cluster", "why": "", "status": "ide", "steps": [{"id": "s121", "t": "Survei & seleksi lokasi", "done": false}, {"id": "s122", "t": "Cek legalitas tanah & tata ruang", "done": false}, {"id": "s123", "t": "Negosiasi & AJB", "done": false}, {"id": "s124", "t": "Balik nama sertifikat", "done": false}, {"id": "s125", "t": "Pengeringan / pematangan lahan", "done": false}, {"id": "s126", "t": "Urus site plan & PBG", "done": false}, {"id": "s127", "t": "Pecah kavling", "done": false}, {"id": "s128", "t": "Bangun infrastruktur (jalan, drainase, listrik, air)", "done": false}, {"id": "s129", "t": "Marketing & penjualan unit", "done": false}], "ms": [{"id": "m130", "t": "Tanah dibeli (AJB)", "date": "", "done": false}, {"id": "m131", "t": "Sertifikat atas nama PT", "date": "", "done": false}, {"id": "m132", "t": "Pecah kavling selesai", "date": "", "done": false}, {"id": "m133", "t": "Infrastruktur selesai", "date": "", "done": false}, {"id": "m134", "t": "Unit pertama terjual", "date": "", "done": false}], "created": 135}, {"id": "i145", "unit": "u120", "title": "2 Perumahan Cluster di Blora & Cepu", "why": "", "status": "ide", "steps": [{"id": "s136", "t": "Cari lahan di Cepu", "done": false}, {"id": "s137", "t": "Studi kelayakan tiap proyek", "done": false}, {"id": "s138", "t": "Kerja sama bank untuk KPR", "done": false}, {"id": "s139", "t": "Bangun bertahap sesuai penjualan", "done": false}, {"id": "s140", "t": "Penjualan", "done": false}], "ms": [{"id": "m141", "t": "Lahan Cepu dibeli", "date": "", "done": false}, {"id": "m142", "t": "Launching Cluster Blora 2", "date": "", "done": false}, {"id": "m143", "t": "Launching Cluster Cepu", "date": "", "done": false}, {"id": "m144", "t": "Kedua cluster sold out", "date": "", "done": false}], "created": 145}, {"id": "i156", "unit": "u120", "title": "1 Perumahan Subsidi di Blora", "why": "", "status": "ide", "steps": [{"id": "s146", "t": "Gabung asosiasi pengembang & daftar SiKumbang", "done": false}, {"id": "s147", "t": "Kerja sama bank penyalur KPR subsidi", "done": false}, {"id": "s148", "t": "Cari lahan sesuai batas harga", "done": false}, {"id": "s149", "t": "Izin & site plan", "done": false}, {"id": "s150", "t": "Bangun sesuai spesifikasi", "done": false}, {"id": "s151", "t": "Akad KPR", "done": false}], "ms": [{"id": "m152", "t": "Terdaftar SiKumbang", "date": "", "done": false}, {"id": "m153", "t": "PKS dengan bank penyalur", "date": "", "done": false}, {"id": "m154", "t": "Akad KPR pertama", "date": "", "done": false}, {"id": "m155", "t": "Proyek terjual habis", "date": "", "done": false}], "created": 156}, {"id": "i164", "unit": "u120", "title": "Perumahan Komersil di Semarang, Solo, Jogja", "why": "", "status": "ide", "steps": [{"id": "s157", "t": "Riset pasar tiap kota", "done": false}, {"id": "s158", "t": "Cari partner lokal / skema KSO", "done": false}, {"id": "s159", "t": "Akuisisi lahan", "done": false}, {"id": "s160", "t": "Proyek pertama", "done": false}], "ms": [{"id": "m161", "t": "Studi kelayakan selesai", "date": "", "done": false}, {"id": "m162", "t": "Lahan kota pertama", "date": "", "done": false}, {"id": "m163", "t": "Launching proyek pertama", "date": "", "done": false}], "created": 164}, {"id": "i175", "unit": "u165", "title": "Toko agrikultur Tunas Mart di Blora", "why": "", "status": "ide", "steps": [{"id": "s166", "t": "Pilih lokasi dekat sentra petani", "done": false}, {"id": "s167", "t": "Kontrak supplier pupuk, benih, pestisida", "done": false}, {"id": "s168", "t": "Urus NIB & izin", "done": false}, {"id": "s169", "t": "Renovasi & stok awal", "done": false}, {"id": "s170", "t": "Pasang kasir myKASIR", "done": false}, {"id": "s171", "t": "Promosi ke kelompok tani", "done": false}], "ms": [{"id": "m172", "t": "Toko buka", "date": "", "done": false}, {"id": "m173", "t": "BEP bulanan", "date": "", "done": false}, {"id": "m174", "t": "100 petani pelanggan tetap", "date": "", "done": false}], "created": 175}, {"id": "i185", "unit": "u165", "title": "Armada, gudang & dryer pengepulan jagung", "why": "", "status": "ide", "steps": [{"id": "s176", "t": "Hitung kapasitas & harga beli", "done": false}, {"id": "s177", "t": "Kontrak offtaker (pabrik pakan)", "done": false}, {"id": "s178", "t": "Sewa / bangun gudang", "done": false}, {"id": "s179", "t": "Beli dryer", "done": false}, {"id": "s180", "t": "Siapkan armada", "done": false}, {"id": "s181", "t": "Bangun jaringan petani pemasok", "done": false}], "ms": [{"id": "m182", "t": "Kontrak offtaker pertama", "date": "", "done": false}, {"id": "m183", "t": "Gudang & dryer beroperasi", "date": "", "done": false}, {"id": "m184", "t": "100 ton jagung pertama", "date": "", "done": false}], "created": 185}, {"id": "i195", "unit": "u165", "title": "Budidaya jagung, kopi, cabe, tembakau (min. 1 Ha)", "why": "", "status": "ide", "steps": [{"id": "s186", "t": "Sewa / beli lahan", "done": false}, {"id": "s187", "t": "Pilih 1 komoditas utama dulu", "done": false}, {"id": "s188", "t": "Rencana tanam & anggaran", "done": false}, {"id": "s189", "t": "Siapkan tenaga kerja", "done": false}, {"id": "s190", "t": "Catat biaya & hasil per musim", "done": false}], "ms": [{"id": "m191", "t": "Lahan 1 Ha siap", "date": "", "done": false}, {"id": "m192", "t": "Tanam pertama", "date": "", "done": false}, {"id": "m193", "t": "Panen pertama", "date": "", "done": false}, {"id": "m194", "t": "Musim pertama untung", "date": "", "done": false}], "created": 195}, {"id": "i204", "unit": "u165", "title": "Peternakan ayam petelur/broiler, sapi, kambing", "why": "", "status": "ide", "steps": [{"id": "s196", "t": "Pilih 1 jenis ternak dulu", "done": false}, {"id": "s197", "t": "Bangun kandang", "done": false}, {"id": "s198", "t": "Beli bibit", "done": false}, {"id": "s199", "t": "Atur pakan (sinergi produksi pakan)", "done": false}, {"id": "s200", "t": "Kunci pembeli", "done": false}], "ms": [{"id": "m201", "t": "Kandang siap", "date": "", "done": false}, {"id": "m202", "t": "Populasi awal masuk", "date": "", "done": false}, {"id": "m203", "t": "Penjualan pertama", "date": "", "done": false}], "created": 204}, {"id": "i213", "unit": "u165", "title": "Produksi pakan ternak", "why": "", "status": "ide", "steps": [{"id": "s205", "t": "Formulasi pakan", "done": false}, {"id": "s206", "t": "Pasokan jagung dari unit pengepulan", "done": false}, {"id": "s207", "t": "Beli mesin", "done": false}, {"id": "s208", "t": "Urus pendaftaran pakan", "done": false}, {"id": "s209", "t": "Pakai untuk peternakan sendiri dulu", "done": false}], "ms": [{"id": "m210", "t": "Formula teruji", "date": "", "done": false}, {"id": "m211", "t": "Mesin terpasang", "date": "", "done": false}, {"id": "m212", "t": "Penjualan ke peternak luar", "date": "", "done": false}], "created": 213}, {"id": "i223", "unit": "u165", "title": "Industri Meubel Jati Blora", "why": "", "status": "ide", "steps": [{"id": "s214", "t": "Cari pengrajin mitra", "done": false}, {"id": "s215", "t": "Pastikan kayu legal (SVLK)", "done": false}, {"id": "s216", "t": "Tentukan produk andalan", "done": false}, {"id": "s217", "t": "Foto katalog & jual online", "done": false}, {"id": "s218", "t": "Jajaki pembeli ekspor", "done": false}], "ms": [{"id": "m219", "t": "Katalog 10 produk", "date": "", "done": false}, {"id": "m220", "t": "Penjualan pertama", "date": "", "done": false}, {"id": "m221", "t": "Order rutin bulanan", "date": "", "done": false}, {"id": "m222", "t": "Ekspor pertama", "date": "", "done": false}], "created": 223}, {"id": "i234", "unit": "u224", "title": "Bangun / akuisisi kos > 20 kamar di Blora & Cepu", "why": "", "status": "ide", "steps": [{"id": "s225", "t": "Survei lokasi (dekat kampus / kantor / industri)", "done": false}, {"id": "s226", "t": "Hitung yield & BEP", "done": false}, {"id": "s227", "t": "Bangun atau akuisisi", "done": false}, {"id": "s228", "t": "Furnish & standarisasi kamar", "done": false}, {"id": "s229", "t": "Listing online", "done": false}, {"id": "s230", "t": "Sistem penagihan bulanan", "done": false}], "ms": [{"id": "m231", "t": "Properti pertama dimiliki", "date": "", "done": false}, {"id": "m232", "t": "Okupansi 80%", "date": "", "done": false}, {"id": "m233", "t": "Properti kedua", "date": "", "done": false}], "created": 234}, {"id": "i241", "unit": "u224", "title": "Manajemen Rental Properti KOSZI", "why": "Kelola kos milik orang lain dengan brand KOSZI.", "status": "ide", "steps": [{"id": "s235", "t": "Tulis SOP pengelolaan", "done": false}, {"id": "s236", "t": "Siapkan aplikasi / sistem KOSZI", "done": false}, {"id": "s237", "t": "Tentukan skema fee", "done": false}, {"id": "s238", "t": "Rekrut pemilik kos mitra", "done": false}], "ms": [{"id": "m239", "t": "5 kos mitra dikelola", "date": "", "done": false}, {"id": "m240", "t": "100 kamar terkelola", "date": "", "done": false}], "created": 241}, {"id": "i249", "unit": "u224", "title": "10 kos / hotel / villa di kota besar", "why": "", "status": "ide", "steps": [{"id": "s242", "t": "Pilih kota prioritas", "done": false}, {"id": "s243", "t": "Analisis yield tiap kota", "done": false}, {"id": "s244", "t": "Skema pendanaan", "done": false}, {"id": "s245", "t": "Akuisisi bertahap", "done": false}], "ms": [{"id": "m246", "t": "Unit pertama di kota besar", "date": "", "done": false}, {"id": "m247", "t": "5 unit", "date": "", "done": false}, {"id": "m248", "t": "10 unit", "date": "", "done": false}], "created": 249}, {"id": "i258", "unit": "u224", "title": "Bangun tempat wisata", "why": "", "status": "ide", "steps": [{"id": "s250", "t": "Cari lokasi & konsep", "done": false}, {"id": "s251", "t": "Studi kelayakan", "done": false}, {"id": "s252", "t": "Urus izin", "done": false}, {"id": "s253", "t": "Pendanaan / investor", "done": false}, {"id": "s254", "t": "Bangun & buka", "done": false}], "ms": [{"id": "m255", "t": "Lahan & konsep final", "date": "", "done": false}, {"id": "m256", "t": "Izin terbit", "date": "", "done": false}, {"id": "m257", "t": "Pembukaan", "date": "", "done": false}], "created": 258}, {"id": "i275", "unit": "u224", "title": "Token KOSZI", "why": "Fractional real estate marketplace (referensi: Lofty).\n\nCatatan: di Excel tertulis izin ke BAPPEBTI. Sejak 2025 pengawasan aset kripto pindah ke OJK, jadi cek regulasi terbaru.", "status": "jalan", "steps": [{"id": "s259", "t": "Buat wallet PT Juragan Kos Bersama", "done": true}, {"id": "s260", "t": "Buat smart contract token KOSZI", "done": true}, {"id": "s261", "t": "Buat akun di bscscan", "done": true}, {"id": "s262", "t": "Logo, website, roadmap, tokenomics, whitepaper", "done": false}, {"id": "s263", "t": "Update info token di bscscan (logo, website, company profile, whitepaper)", "done": false}, {"id": "s264", "t": "Urus izin ke regulator", "done": false}, {"id": "s265", "t": "ICO manual", "done": false}, {"id": "s266", "t": "Add liquidity di PancakeSwap", "done": false}, {"id": "s267", "t": "Listing CoinMarketCap & CoinGecko", "done": false}, {"id": "s268", "t": "Listing di Indodax", "done": false}, {"id": "s269", "t": "Listing di Binance", "done": false}], "ms": [{"id": "m270", "t": "Dokumen token lengkap", "date": "", "done": false}, {"id": "m271", "t": "Izin regulator terbit", "date": "", "done": false}, {"id": "m272", "t": "ICO selesai", "date": "", "done": false}, {"id": "m273", "t": "Listing exchange lokal", "date": "", "done": false}, {"id": "m274", "t": "Listing Binance", "date": "", "done": false}], "created": 275}, {"id": "i286", "unit": "u276", "title": "Build SCF (Securities Crowdfunding)", "why": "", "status": "ide", "steps": [{"id": "s277", "t": "Pelajari POJK SCF & syarat modal", "done": false}, {"id": "s278", "t": "Siapkan badan hukum & modal disetor", "done": false}, {"id": "s279", "t": "Rekrut SDM bersertifikat", "done": false}, {"id": "s280", "t": "Bangun platform", "done": false}, {"id": "s281", "t": "Ajukan izin OJK", "done": false}, {"id": "s282", "t": "Kurasi penerbit pertama", "done": false}], "ms": [{"id": "m283", "t": "Dokumen izin lengkap", "date": "", "done": false}, {"id": "m284", "t": "Izin OJK terbit", "date": "", "done": false}, {"id": "m285", "t": "Penerbit pertama didanai", "date": "", "done": false}], "created": 286}, {"id": "i295", "unit": "u276", "title": "Build APERD", "why": "", "status": "ide", "steps": [{"id": "s287", "t": "Pelajari syarat APERD", "done": false}, {"id": "s288", "t": "Sertifikasi WAPERD tim", "done": false}, {"id": "s289", "t": "Siapkan sistem & integrasi", "done": false}, {"id": "s290", "t": "Ajukan izin OJK", "done": false}, {"id": "s291", "t": "Kerja sama dengan Manajer Investasi", "done": false}], "ms": [{"id": "m292", "t": "Tim bersertifikat WAPERD", "date": "", "done": false}, {"id": "m293", "t": "Izin terbit", "date": "", "done": false}, {"id": "m294", "t": "Reksa dana pertama terjual", "date": "", "done": false}], "created": 295}, {"id": "i303", "unit": "u276", "title": "Pedagang fisik emas digital / tokenisasi emas", "why": "", "status": "ide", "steps": [{"id": "s296", "t": "Pelajari regulasi terbaru", "done": false}, {"id": "s297", "t": "Kerja sama penyedia emas fisik & kustodian", "done": false}, {"id": "s298", "t": "Bangun sistem", "done": false}, {"id": "s299", "t": "Urus izin", "done": false}], "ms": [{"id": "m300", "t": "Izin terbit", "date": "", "done": false}, {"id": "m301", "t": "Produk live", "date": "", "done": false}, {"id": "m302", "t": "Transaksi pertama", "date": "", "done": false}], "created": 303}, {"id": "i311", "unit": "u276", "title": "Build / akuisisi PPE (sekuritas)", "why": "", "status": "ide", "steps": [{"id": "s304", "t": "Kaji opsi bangun vs akuisisi", "done": false}, {"id": "s305", "t": "Cari target akuisisi & due diligence", "done": false}, {"id": "s306", "t": "Siapkan pendanaan", "done": false}, {"id": "s307", "t": "Izin OJK & keanggotaan bursa", "done": false}], "ms": [{"id": "m308", "t": "Keputusan bangun/akuisisi", "date": "", "done": false}, {"id": "m309", "t": "Transaksi akuisisi / izin terbit", "date": "", "done": false}, {"id": "m310", "t": "Beroperasi", "date": "", "done": false}], "created": 311}, {"id": "i317", "unit": "u276", "title": "Build PEE (underwriter)", "why": "", "status": "ide", "steps": [{"id": "s312", "t": "Pelajari syarat PEE", "done": false}, {"id": "s313", "t": "Siapkan modal & SDM", "done": false}, {"id": "s314", "t": "Ajukan izin", "done": false}], "ms": [{"id": "m315", "t": "Izin terbit", "date": "", "done": false}, {"id": "m316", "t": "Mandat underwriting pertama", "date": "", "done": false}], "created": 317}, {"id": "i325", "unit": "u276", "title": "Build / akuisisi exchange crypto (CEX)", "why": "", "status": "ide", "steps": [{"id": "s318", "t": "Pelajari regulasi OJK untuk pedagang aset kripto", "done": false}, {"id": "s319", "t": "Kaji bangun vs akuisisi", "done": false}, {"id": "s320", "t": "Siapkan modal & sistem keamanan", "done": false}, {"id": "s321", "t": "Ajukan izin", "done": false}], "ms": [{"id": "m322", "t": "Keputusan bangun/akuisisi", "date": "", "done": false}, {"id": "m323", "t": "Izin terbit", "date": "", "done": false}, {"id": "m324", "t": "Exchange live", "date": "", "done": false}], "created": 325}, {"id": "i334", "unit": "u326", "title": "Agen LPG, SPBU, SPBE, SPBL", "why": "Tantangan (dari Excel): izin.", "status": "ide", "steps": [{"id": "s327", "t": "Mulai dari agen LPG: pelajari syarat kemitraan Pertamina", "done": false}, {"id": "s328", "t": "Siapkan lokasi, gudang & armada", "done": false}, {"id": "s329", "t": "Urus izin", "done": false}, {"id": "s330", "t": "Ajukan kemitraan", "done": false}, {"id": "s331", "t": "Lanjut ke SPBU setelah agen jalan", "done": false}], "ms": [{"id": "m332", "t": "Agen LPG resmi", "date": "", "done": false}, {"id": "m333", "t": "SPBU pertama", "date": "", "done": false}], "created": 334}, {"id": "i341", "unit": "u326", "title": "Build / akuisisi jasa penunjang / vendor KKKS Migas", "why": "", "status": "ide", "steps": [{"id": "s335", "t": "Tentukan jenis jasa", "done": false}, {"id": "s336", "t": "Daftar di sistem vendor SKK Migas (CIVD)", "done": false}, {"id": "s337", "t": "Sertifikasi yang dibutuhkan", "done": false}, {"id": "s338", "t": "Ikut tender", "done": false}], "ms": [{"id": "m339", "t": "Terdaftar sebagai vendor", "date": "", "done": false}, {"id": "m340", "t": "Kontrak pertama", "date": "", "done": false}], "created": 341}, {"id": "i348", "unit": "u326", "title": "Akuisisi lapangan Migas, Batubara, Mineral", "why": "", "status": "ide", "steps": [{"id": "s342", "t": "Bangun jaringan & partner teknis", "done": false}, {"id": "s343", "t": "Screening peluang", "done": false}, {"id": "s344", "t": "Due diligence", "done": false}, {"id": "s345", "t": "Pendanaan", "done": false}], "ms": [{"id": "m346", "t": "Pipeline 3 peluang", "date": "", "done": false}, {"id": "m347", "t": "Akuisisi pertama", "date": "", "done": false}], "created": 348}, {"id": "i354", "unit": "u326", "title": "Renewable energy (biomass, panel surya, angin)", "why": "", "status": "ide", "steps": [{"id": "s349", "t": "Pilot panel surya di properti sendiri", "done": false}, {"id": "s350", "t": "Kaji biomass dari limbah jagung (sinergi AgriVest)", "done": false}, {"id": "s351", "t": "Model bisnis untuk klien", "done": false}], "ms": [{"id": "m352", "t": "Pilot terpasang", "date": "", "done": false}, {"id": "m353", "t": "Klien pertama", "date": "", "done": false}], "created": 354}, {"id": "i364", "unit": "u355", "title": "Toko emas & perhiasan di beberapa kota", "why": "", "status": "ide", "steps": [{"id": "s356", "t": "Pilih kota & lokasi pertama", "done": false}, {"id": "s357", "t": "Kontrak supplier", "done": false}, {"id": "s358", "t": "Urus izin", "done": false}, {"id": "s359", "t": "Sistem keamanan & stok", "done": false}, {"id": "s360", "t": "Buka & promosi", "done": false}], "ms": [{"id": "m361", "t": "Toko pertama buka", "date": "", "done": false}, {"id": "m362", "t": "Toko kedua", "date": "", "done": false}, {"id": "m363", "t": "5 toko", "date": "", "done": false}], "created": 364}, {"id": "i372", "unit": "u355", "title": "Peleburan emas & produk LM bersertifikat (certicard)", "why": "Contoh: LM Antam, MiniGold.", "status": "ide", "steps": [{"id": "s365", "t": "Kerja sama produsen / refinery", "done": false}, {"id": "s366", "t": "Desain produk & kemasan certicard", "done": false}, {"id": "s367", "t": "Sertifikasi kadar", "done": false}, {"id": "s368", "t": "Distribusi lewat toko & aplikasi JURAGAN", "done": false}], "ms": [{"id": "m369", "t": "MoU produsen", "date": "", "done": false}, {"id": "m370", "t": "Produk pertama", "date": "", "done": false}, {"id": "m371", "t": "Penjualan 1 kg", "date": "", "done": false}], "created": 372}, {"id": "i381", "unit": "u373", "title": "Izin MI atau akuisisi MI", "why": "", "status": "ide", "steps": [{"id": "s374", "t": "Kaji bangun vs akuisisi", "done": false}, {"id": "s375", "t": "Siapkan tim bersertifikat WMI", "done": false}, {"id": "s376", "t": "Siapkan modal", "done": false}, {"id": "s377", "t": "Ajukan izin / proses akuisisi", "done": false}], "ms": [{"id": "m378", "t": "Keputusan bangun/akuisisi", "date": "", "done": false}, {"id": "m379", "t": "Izin / akuisisi selesai", "date": "", "done": false}, {"id": "m380", "t": "Produk reksa dana pertama", "date": "", "done": false}], "created": 381}, {"id": "i387", "unit": "u373", "title": "Penjualan lewat platform JURAGAN", "why": "", "status": "ide", "steps": [{"id": "s382", "t": "Integrasi produk ke aplikasi JURAGAN", "done": false}, {"id": "s383", "t": "Pastikan jalur APERD", "done": false}, {"id": "s384", "t": "Kampanye ke pengguna aplikasi", "done": false}], "ms": [{"id": "m385", "t": "Produk tampil di aplikasi", "date": "", "done": false}, {"id": "m386", "t": "Dana kelolaan pertama", "date": "", "done": false}], "created": 387}, {"id": "i405", "unit": "u373", "title": "Token ASET", "why": "Catatan: sejak 2025 pengawasan aset kripto ada di OJK (bukan BAPPEBTI), jadi cek regulasi terbaru.\nKontrak: 0x39Ae9Bc4E7d2f4E96E0858A5867168Cd2D2e2C16", "status": "jalan", "steps": [{"id": "s388", "t": "Buat wallet Metamask PT Juragan Asset Management", "done": true}, {"id": "s389", "t": "Buat smart contract token ASET", "done": true}, {"id": "s390", "t": "Transfer 1.000.000.000 token ke wallet Metamask Rahman", "done": true}, {"id": "s391", "t": "Buat akun di bscscan", "done": true}, {"id": "s392", "t": "Logo, website, roadmap, tokenomics, whitepaper", "done": false}, {"id": "s393", "t": "Update info token di bscscan", "done": false}, {"id": "s394", "t": "Urus izin ke regulator", "done": false}, {"id": "s395", "t": "ICO manual", "done": false}, {"id": "s396", "t": "Add liquidity di PancakeSwap", "done": false}, {"id": "s397", "t": "Listing CoinMarketCap & CoinGecko", "done": false}, {"id": "s398", "t": "Listing di Indodax", "done": false}, {"id": "s399", "t": "Listing di Binance", "done": false}], "ms": [{"id": "m400", "t": "Dokumen token lengkap", "date": "", "done": false}, {"id": "m401", "t": "Izin regulator terbit", "date": "", "done": false}, {"id": "m402", "t": "ICO selesai", "date": "", "done": false}, {"id": "m403", "t": "Listing exchange lokal", "date": "", "done": false}, {"id": "m404", "t": "Listing Binance", "date": "", "done": false}], "created": 405}], "bmc": {"u1": {}, "u41": {}, "u86": {}, "u120": {}, "u165": {}, "u224": {}, "u276": {}, "u326": {}, "u355": {}, "u373": {}}};
+
+</script>
+<script>
+const KEY='bizplanner.v2',OLD='bizplanner.v1';
+const BMC=[['kp','Mitra Kunci','Siapa partner & pemasok utama?'],['ka','Aktivitas Kunci','Kegiatan terpenting agar bisnis jalan'],['kr','Sumber Daya Kunci','Aset utama: orang, alat, modal, merek'],['vp','Proposisi Nilai','Masalah apa yang kamu selesaikan? Kenapa memilihmu?'],['cr','Hubungan Pelanggan','Cara mendapatkan & menjaga pelanggan'],['ch','Saluran','Cara menjangkau & menjual'],['cs','Segmen Pelanggan','Untuk siapa nilai ini diciptakan?'],['cost','Struktur Biaya','Biaya terbesar'],['rev','Arus Pendapatan','Dari mana uang masuk?']];
+const STATUS={jalan:'Berjalan',ide:'Ide',tunda:'Ditunda',selesai:'Selesai'};
+const ORDER={jalan:0,ide:1,tunda:2,selesai:3};
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,10);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmt=d=>d?new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:d.slice(0,4)===today().slice(0,4)?undefined:'numeric'}):'';
+const late=m=>m.date&&!m.done&&m.date<today();
+const rp=n=>{n=+n||0;if(!n)return'';const f=(v,u)=>'Rp'+(Math.round(v*10)/10).toLocaleString('id-ID')+' '+u;return n>=1e12?f(n/1e12,'T'):n>=1e9?f(n/1e9,'M'):n>=1e6?f(n/1e6,'jt'):'Rp'+n.toLocaleString('id-ID')};
+const toNum=v=>+String(v||'').replace(/[^\d]/g,'')||0;
+const emptyBmc=()=>Object.fromEntries(BMC.map(([k])=>[k,[]]));
+
+/* ---------- data ---------- */
+function norm(d){d=d||{};d.name=d.name||'Bisnis Saya';d.units=Array.isArray(d.units)?d.units:[];d.ideas=Array.isArray(d.ideas)?d.ideas:[];d.bmc=d.bmc||{};
+  // old flat canvas -> its own idea
+  if(BMC.some(([k])=>Array.isArray(d.bmc[k]))){const flat={};BMC.forEach(([k])=>{flat[k]=d.bmc[k]||[];delete d.bmc[k]});
+    if(BMC.some(([k])=>flat[k].length)){const i={id:uid(),title:'Canvas bisnis utama',why:'',status:'jalan',steps:[],ms:[],created:0};d.ideas.unshift(i);d.bmc[i.id]=flat}}
+  d.units.forEach(u=>{u.id=u.id||uid();u.name=u.name||'Tanpa nama'});
+  const ids=new Set(d.units.map(u=>u.id)),bmc={};
+  d.ideas.forEach(i=>{i.id=i.id||uid();i.steps=i.steps||[];i.ms=i.ms||[];i.status=STATUS[i.status]?i.status:'ide';i.title=i.title||'';i.why=i.why||'';if(!ids.has(i.unit))i.unit='';
+    const b=d.bmc[i.id]||{};bmc[i.id]=Object.fromEntries(BMC.map(([k])=>[k,(Array.isArray(b[k])?b[k]:[]).map(x=>typeof x==='string'?{id:uid(),t:x}:x).filter(x=>x&&x.t)]))});
+  d.bmc=bmc;return d}
+function migrate(o){const u={id:uid(),name:'Umum'},d={name:o.name,units:[u],bmc:Object.fromEntries(BMC.map(([k])=>[k,((o.bmc||{})[k]||[]).map(n=>({id:uid(),t:n.t}))])),ideas:[]};
+  const g={};(o.milestones||[]).forEach(m=>(g[m.cat||'Umum']=g[m.cat||'Umum']||[]).push(m));
+  d.ideas=Object.entries(g).map(([c,ms])=>({id:uid(),unit:u.id,title:c,why:'',status:ms.every(m=>m.status==='done')?'selesai':'jalan',steps:[],ms:ms.map(m=>({id:uid(),t:m.title,date:m.due||m.start||'',done:m.status==='done'})),created:Date.now()}));return norm(d)}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d)return norm(d)}catch(e){}
+  try{const o=JSON.parse(localStorage.getItem(OLD));if(o&&(o.milestones||[]).length)return migrate(o)}catch(e){}
+  return norm(typeof SEED!=='undefined'?JSON.parse(JSON.stringify(SEED)):{})}
+let S=load(),view='ide',statusF='all',unitF='all',bmcIdea=null,openId=null;
+function save(){S.updated=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Gagal menyimpan otomatis — simpan cadangan!')}}
+const idea=id=>S.ideas.find(i=>i.id===id);
+const unit=id=>S.units.find(u=>u.id===id);
+function prog(i){const all=[...i.steps,...i.ms],d=all.filter(x=>x.done).length;return{d,n:all.length,p:all.length?Math.round(d/all.length*100):(i.status==='selesai'?100:0)}}
+const sortMs=a=>a.slice().sort((x,y)=>(x.date||'9999').localeCompare(y.date||'9999'));
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
+const uname=id=>{const u=unit(id);return u?u.name.split(' — ')[0]:''};
+const bmcFill=id=>{const b=S.bmc[id]||{};return BMC.filter(([k])=>(b[k]||[]).length).length};
+const ideaSorted=()=>{const uo=Object.fromEntries(S.units.map((u,n)=>[u.id,n]));return S.ideas.slice().sort((x,y)=>(uo[x.unit]??99)-(uo[y.unit]??99)||(x.created||0)-(y.created||0))};
+const ideaOptions=cur=>[...S.units.map(u=>[u.id,u.name]),['','Lainnya']].map(([id,n])=>{const l=ideaSorted().filter(i=>i.unit===id);return l.length?`<optgroup label="${esc(n)}">${l.map(i=>`<option value="${i.id}" ${i.id===cur?'selected':''}>${esc(i.title||'Tanpa judul')} · ${bmcFill(i.id)}/9</option>`).join('')}</optgroup>`:''}).join('');
+
+/* ---------- nav ---------- */
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));render();scrollTo(0,0)};
+$('#bizName').oninput=e=>{S.name=e.target.value;document.title=(S.name||'BizPlanner')+' · BizPlanner';save()};
+function render(){$('#bizName').value=S.name;document.title=(S.name||'BizPlanner')+' · BizPlanner';({ide:rIdeas,ms:rMs,bmc:rBmc})[view]()}
+
+/* ---------- ideas ---------- */
+function card(i){const p=prog(i),nx=sortMs(i.ms.filter(m=>!m.done))[0],lt=i.ms.filter(late).length;
+  return `<button class="idea" data-open="${i.id}"><div class="r1"><span class="st st-${i.status}">${STATUS[i.status]}</span><span class="ulab">${esc(uname(i.unit))}</span></div>
+  <h3>${esc(i.title)||'<span style="color:var(--faint)">Tanpa judul</span>'}</h3>${i.why?`<p>${esc(i.why.split('\n')[0])}</p>`:''}
+  ${p.n?`<div class="pr"><div class="bar"><i style="width:${p.p}%"></i></div><span>${p.p}%</span></div>`:'<div style="height:10px"></div>'}
+  <div class="meta"><span>${i.steps.filter(s=>s.done).length}/${i.steps.length} langkah</span><span>${i.ms.filter(m=>m.done).length}/${i.ms.length} milestone</span>${lt?`<span class="late">${lt} terlambat</span>`:''}<span>Canvas ${bmcFill(i.id)}/9</span>${nx&&i.status!=='selesai'?`<span class="next">→ ${esc(nx.t)}${nx.date?' · '+fmt(nx.date):''}</span>`:''}</div></button>`}
+const sortIdeas=a=>a.slice().sort((x,y)=>ORDER[x.status]-ORDER[y.status]||(x.created||0)-(y.created||0));
+function rIdeas(){if(unitF!=='all'&&unitF!==''&&!unit(unitF))unitF='all';
+  const inU=i=>unitF==='all'||i.unit===unitF,cnt=k=>S.ideas.filter(i=>inU(i)&&(k==='all'||i.status===k)).length;
+  $('#chips').innerHTML=[['all','Semua'],...Object.entries(STATUS)].map(([k,l])=>`<button class="chip ${statusF===k?'on':''}" data-f="${k}">${l}<b>${cnt(k)}</b></button>`).join('')
+    +`<select class="chip usel" id="unitSel" aria-label="Filter unit"><option value="all">Semua unit</option>${S.units.map(u=>`<option value="${u.id}" ${unitF===u.id?'selected':''}>${esc(uname(u.id))}</option>`).join('')}${S.ideas.some(i=>!i.unit)?`<option value="" ${unitF===''?'selected':''}>Lainnya</option>`:''}</select>`;
+  const act=S.ideas.filter(i=>i.status==='jalan').length,ms=S.ideas.flatMap(i=>i.ms),lt=ms.filter(late).length;
+  $('#ideSub').textContent=S.ideas.length?`${S.ideas.length} ide · ${act} berjalan · ${ms.filter(m=>m.done).length}/${ms.length} milestone tercapai${lt?' · '+lt+' terlambat':''}`:'Pecah tiap ide menjadi langkah & milestone.';
+  if(!S.ideas.length){$('#ideas').innerHTML=`<div class="empty"><h3>Belum ada ide</h3><p>Tulis satu ide, lalu pecah menjadi langkah kecil dan milestone bertanggal.</p><button class="btn" data-new>+ Tambah ide pertama</button></div>`;return}
+  const list=sortIdeas(S.ideas.filter(i=>inU(i)&&(statusF==='all'||i.status===statusF)));
+  $('#ideas').innerHTML=list.length?list.map(card).join(''):`<div class="empty"><p style="margin:0">Tidak ada ide untuk filter ini.</p></div>`}
+$('#chips').onclick=e=>{const c=e.target.closest('[data-f]');if(c){statusF=c.dataset.f;rIdeas()}};
+$('#chips').onchange=e=>{if(e.target.id==='unitSel'){unitF=e.target.value;rIdeas()}};
+$('#ideas').onclick=e=>{const o=e.target.closest('[data-open]');if(o)return openIdea(o.dataset.open);if(e.target.closest('[data-new]'))newIdea()};
+function newIdea(){const i={id:uid(),unit:unitF!=='all'?unitF:'',title:'',why:'',status:'ide',steps:[],ms:[],created:Date.now()};S.ideas.push(i);S.bmc[i.id]=emptyBmc();save();openIdea(i.id,true)}
+$('#newIdea').onclick=newIdea;
+
+/* ---------- unit dialog ---------- */
+const ud=$('#unitDlg'),uf=$('#unitForm');
+function editUnit(id,after){const u=unit(id)||{};ud._id=id;ud._after=after;$('#unitTitle').textContent=id?'Ubah unit bisnis':'Unit bisnis baru';
+  uf.name.value=u.name||'';uf.entity.value=u.entity||'';uf.capital.value=u.capital?(+u.capital).toLocaleString('id-ID'):'';uf.alloc.value=u.alloc?(+u.alloc).toLocaleString('id-ID'):'';uf.tag.value=u.tag||'';
+  $('#unitDel').hidden=!id;ud.showModal();uf.name.focus()}
+uf.onsubmit=e=>{e.preventDefault();const v={name:uf.name.value.trim(),entity:uf.entity.value.trim(),capital:toNum(uf.capital.value),alloc:toNum(uf.alloc.value),tag:uf.tag.value.trim()};if(!v.name)return;
+  let u=unit(ud._id);if(u)Object.assign(u,v);else{u={id:uid(),...v};S.units.push(u);S.bmc[u.id]=emptyBmc()}
+  save();ud.close();if(ud._after)ud._after(u.id);render()};
+['capital','alloc'].forEach(k=>uf[k].addEventListener('input',e=>{const n=toNum(e.target.value);e.target.value=n?n.toLocaleString('id-ID'):''}));
+$('#unitCancel').onclick=()=>ud.close();
+$('#unitDel').onclick=()=>{const u=unit(ud._id),n=S.ideas.filter(i=>i.unit===u.id).length;
+  if(!confirm(`Hapus unit "${u.name}"?${n?` ${n} ide di dalamnya pindah ke "Lainnya".`:''} `))return;
+  S.ideas.forEach(i=>{if(i.unit===u.id)i.unit=''});S.units=S.units.filter(x=>x!==u);if(unitF===u.id)unitF='all';save();ud.close();render()};
+
+/* ---------- sheet ---------- */
+function openIdea(id,focus){openId=id;rSheet();$('#sheet').classList.add('on');$('#scrim').classList.add('on');document.body.style.overflow='hidden';$('#sheet').scrollTop=0;
+  history.pushState({sheet:1},'');if(focus)setTimeout(()=>$('.t-title').focus(),260)}
+function closeSheet(){if(!openId)return;const i=idea(openId);if(i&&!i.title.trim()&&!i.why.trim()&&!i.steps.length&&!i.ms.length&&!bmcFill(i.id)){S.ideas=S.ideas.filter(x=>x!==i);delete S.bmc[i.id];save()}
+  openId=null;$('#sheet').classList.remove('on');$('#scrim').classList.remove('on');document.body.style.overflow='';render()}
+const requestClose=()=>history.state&&history.state.sheet?history.back():closeSheet();
+window.addEventListener('popstate',closeSheet);
+$('#scrim').onclick=requestClose;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ud.open){if(!$('#menu').hidden)$('#menu').hidden=true;else if(openId)requestClose()}});
+function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
+function rSheet(){const i=idea(openId);if(!i)return;const sp=i.steps.filter(s=>s.done).length,md=i.ms.filter(m=>m.done).length;
+  $('#sheet').innerHTML=`<div class="sh-top"><button class="back" data-a="close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Kembali</button><span style="font-size:12.5px;color:var(--faint)">Tersimpan otomatis</span></div>
+  <textarea class="t-title" data-f="title" rows="1" placeholder="Nama ide, mis. Buka cabang kedua">${esc(i.title)}</textarea>
+  <div class="seg">${Object.entries(STATUS).map(([k,l])=>`<button data-s="${k}" class="${i.status===k?'on':''}">${l}</button>`).join('')}</div>
+  <label class="lbl">Unit bisnis</label>
+  <select class="sel" data-unit>${S.units.map(u=>`<option value="${u.id}" ${i.unit===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}<option value="" ${!i.unit?'selected':''}>— Lainnya —</option><option value="__new">+ Unit baru…</option></select>
+  <label class="lbl">Tujuan & catatan</label>
+  <textarea class="t-why" data-f="why" rows="2" placeholder="Kenapa ide ini penting? Mis. menambah omzet 30% tanpa menambah sewa tempat">${esc(i.why)}</textarea>
+  <div class="sec"><div class="sec-h"><h4>Langkah</h4><span>${i.steps.length?sp+' dari '+i.steps.length+' selesai':'Apa saja yang harus dikerjakan?'}</span></div>
+    <div class="box"><ul class="chk">${i.steps.map(s=>`<li data-k="steps" data-id="${s.id}" class="${s.done?'done':''}"><input type="checkbox" class="ck" ${s.done?'checked':''} aria-label="Selesai"><textarea class="txt" rows="1">${esc(s.t)}</textarea><button class="x" data-a="del" aria-label="Hapus">×</button></li>`).join('')}</ul>
+    <form class="add" data-k="steps"><span class="plus">+</span><input name="t" placeholder="Tambah langkah, tekan Enter" enterkeyhint="done" autocomplete="off"></form></div></div>
+  <div class="sec"><div class="sec-h"><h4>Milestone</h4><span>${i.ms.length?md+' dari '+i.ms.length+' tercapai':'Titik pencapaian bertanggal'}</span></div>
+    <div class="box"><ul class="chk">${sortMs(i.ms).map(m=>`<li data-k="ms" data-id="${m.id}" class="${m.done?'done':''} ${late(m)?'late':''}"><input type="checkbox" class="ck round" ${m.done?'checked':''} aria-label="Tercapai"><textarea class="txt" rows="1">${esc(m.t)}</textarea><input type="date" class="dt" value="${m.date||''}" aria-label="Tanggal target"><button class="x" data-a="del" aria-label="Hapus">×</button></li>`).join('')}</ul>
+    <form class="add" data-k="ms"><span class="plus">+</span><input name="t" placeholder="Milestone baru" autocomplete="off"><input type="date" name="date" aria-label="Tanggal target"><button class="go">Tambah</button></form></div></div>
+  <div class="sec"><div class="sec-h"><h4>Business Model Canvas</h4><span>${bmcFill(i.id)} dari 9 blok terisi</span></div>
+    <button class="box cvbtn" data-a="canvas"><span class="mini">${BMC.map(([k])=>`<i class="${(S.bmc[i.id][k]||[]).length?'on':''}"></i>`).join('')}</span><span>${bmcFill(i.id)?'Lihat & ubah canvas':'Isi canvas untuk ide ini'}</span><b>→</b></button></div>
+  <button class="del-idea" data-a="delidea">Hapus ide ini</button>`;
+  document.querySelectorAll('#sheet textarea').forEach(grow)}
+const sh=$('#sheet');
+sh.addEventListener('input',e=>{const i=idea(openId),t=e.target;if(!i)return;
+  if(t.dataset.f){i[t.dataset.f]=t.dataset.f==='title'?t.value.replace(/\n/g,''):t.value;if(t.tagName==='TEXTAREA')grow(t);save();return}
+  const li=t.closest('li[data-id]');if(li&&t.classList.contains('txt')){i[li.dataset.k].find(x=>x.id===li.dataset.id).t=t.value.replace(/\n/g,' ');grow(t);save()}});
+sh.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.f==='title'){e.preventDefault();$('.t-why').focus()}
+  if(e.key==='Enter'&&e.target.classList.contains('txt')){e.preventDefault();e.target.blur()}});
+sh.addEventListener('change',e=>{const i=idea(openId),t=e.target;if(!i)return;
+  if(t.hasAttribute('data-unit')){if(t.value==='__new'){t.value=i.unit;editUnit(null,id=>{i.unit=id;save();rSheet()})}else{i.unit=t.value;save()}return}
+  const li=t.closest('li[data-id]');if(!li)return;const it=i[li.dataset.k].find(x=>x.id===li.dataset.id);
+  if(t.classList.contains('ck')){it.done=t.checked;if(t.checked&&i.status==='ide')i.status='jalan';const p=prog(i);if(p.n&&p.d===p.n&&t.checked){i.status='selesai';toast('Semua beres — ide ditandai Selesai 🎉')}save();rSheet()}
+  else if(t.classList.contains('dt')){it.date=t.value;save();rSheet()}
+  else if(t.classList.contains('txt')&&!t.value.trim()){i[li.dataset.k]=i[li.dataset.k].filter(x=>x!==it);save();rSheet()}});
+sh.addEventListener('click',e=>{const i=idea(openId);if(!i)return;const a=e.target.closest('[data-a]'),s=e.target.closest('[data-s]');
+  if(s){i.status=s.dataset.s;save();rSheet();return}if(!a)return;
+  if(a.dataset.a==='close')requestClose();
+  else if(a.dataset.a==='canvas'){bmcIdea=i.id;requestClose();setTimeout(()=>document.querySelector('#nav [data-v=bmc]').click(),30)}
+  else if(a.dataset.a==='del'){const li=a.closest('li');i[li.dataset.k]=i[li.dataset.k].filter(x=>x.id!==li.dataset.id);save();rSheet()}
+  else if(a.dataset.a==='delidea'&&confirm('Hapus ide "'+(i.title||'tanpa judul')+'" beserta semua langkah & milestone-nya?')){S.ideas=S.ideas.filter(x=>x!==i);delete S.bmc[i.id];save();requestClose()}});
+sh.addEventListener('submit',e=>{e.preventDefault();const i=idea(openId),f=e.target,k=f.dataset.k,t=f.t.value.trim();if(!t){f.t.focus();return}
+  i[k].push(k==='ms'?{id:uid(),t,date:f.date.value,done:false}:{id:uid(),t,done:false});save();rSheet();const nf=sh.querySelector(`form[data-k="${k}"]`);if(k==='ms')nf.date.value='';nf.t.focus()});
+
+/* ---------- milestones ---------- */
+function rMs(){const all=S.ideas.flatMap(i=>i.ms.map(m=>({m,i}))),t=today(),mo=t.slice(0,7);
+  if(!all.length){$('#msSub').textContent='Semua milestone dari setiap ide, urut waktu.';$('#msBody').innerHTML=`<div class="empty"><h3>Belum ada milestone</h3><p>Buka sebuah ide, lalu tambahkan milestone bertanggal.</p><button class="btn soft" onclick="document.querySelector('#nav [data-v=ide]').click()">Ke daftar ide</button></div>`;return}
+  const by=f=>all.filter(f).sort((a,b)=>(a.m.date||'9999').localeCompare(b.m.date||'9999'));
+  const G=[['Terlambat',by(x=>late(x.m)),'warn'],['Bulan ini',by(x=>!x.m.done&&x.m.date&&x.m.date>=t&&x.m.date.slice(0,7)===mo)],['Berikutnya',by(x=>!x.m.done&&x.m.date&&x.m.date.slice(0,7)>mo)]];
+  const nodate=all.filter(x=>!x.m.done&&!x.m.date),done=by(x=>x.m.done).reverse();
+  $('#msSub').textContent=`${done.length} dari ${all.length} tercapai`+(G[0][1].length?` · ${G[0][1].length} terlambat`:'')+(nodate.length?` · ${nodate.length} belum dijadwalkan`:'');
+  const row=({m,i})=>{const u=unit(i.unit);return `<li class="${late(m)?'late':''} ${m.done?'done':''}" data-i="${i.id}" data-id="${m.id}"><input type="checkbox" class="ck round" ${m.done?'checked':''} aria-label="Tercapai"><div class="tx"><div>${esc(m.t)}</div><button data-open="${i.id}">${esc(i.title||'Tanpa judul')}${u?' · '+esc(uname(u.id)):''}</button></div><span class="d">${fmt(m.date)}</span></li>`};
+  const sec=([h,l,c])=>`<div class="grp ${c||''}">${h}<span>${l.length}</span></div><ul class="list">${l.map(row).join('')}</ul>`;
+  const nd=S.units.map(u=>[u,nodate.filter(x=>x.i.unit===u.id)]).concat([[null,nodate.filter(x=>!unit(x.i.unit))]]).filter(x=>x[1].length);
+  $('#msBody').innerHTML=G.filter(g=>g[1].length).map(sec).join('')
+    +(G.every(g=>!g[1].length)?`<div class="empty" style="margin-top:8px;padding:26px"><p style="margin:0">Belum ada milestone bertanggal. Buka ide dan isi tanggal targetnya.</p></div>`:'')
+    +(nodate.length?`<details class="donegrp"><summary class="grp">Belum dijadwalkan <span>${nodate.length} · tampilkan</span></summary>${nd.map(([u,l])=>`<div class="grp" style="margin-top:14px;text-transform:none;letter-spacing:0">${u?esc(u.name):'Lainnya'}<span>${l.length}</span></div><ul class="list">${l.map(row).join('')}</ul>`).join('')}</details>`:'')
+    +(done.length?`<details class="donegrp"><summary class="grp">Tercapai <span>${done.length} · tampilkan</span></summary><ul class="list">${done.map(row).join('')}</ul></details>`:'')}
+$('#msBody').onclick=e=>{const o=e.target.closest('[data-open]');if(o)openIdea(o.dataset.open)};
+$('#msBody').onchange=e=>{const li=e.target.closest('li[data-id]');if(!li)return;const i=idea(li.dataset.i),m=i.ms.find(x=>x.id===li.dataset.id);m.done=e.target.checked;if(m.done&&i.status==='ide')i.status='jalan';save();if(m.done)toast('Milestone tercapai ✓');setTimeout(rMs,250)};
+
+/* ---------- canvas ---------- */
+function rBmc(){if(!idea(bmcIdea))bmcIdea=(ideaSorted()[0]||{}).id||null;
+  if(!bmcIdea){$('#bmcChips').innerHTML='';$('#bmc').innerHTML=`<div class="empty" style="grid-column:1/-1"><h3>Belum ada ide</h3><p>Buat ide dulu, lalu isi canvas-nya.</p></div>`;return}
+  const i=idea(bmcIdea);
+  $('#bmcChips').innerHTML=`<div class="pick"><select class="sel" id="bmcSel" aria-label="Pilih ide">${ideaOptions(bmcIdea)}</select><button class="btn soft" data-open="${i.id}">Langkah & milestone</button></div>`;
+  const b=S.bmc[bmcIdea]=S.bmc[bmcIdea]||emptyBmc();
+  $('#bmc').innerHTML=BMC.map(([k,t,h],n)=>`<div class="blk b-${k}"><h4><i>${n+1}</i>${t}</h4><p class="hint">${h}</p><ul>${b[k].map(x=>`<li data-k="${k}" data-id="${x.id}"><div class="bt" contenteditable="true" spellcheck="false">${esc(x.t)}</div><button class="x" aria-label="Hapus">×</button></li>`).join('')}</ul><form data-k="${k}"><input placeholder="+ Tambah" enterkeyhint="done" autocomplete="off"></form></div>`).join('')}
+$('#bmcChips').onchange=e=>{if(e.target.id==='bmcSel'){bmcIdea=e.target.value;rBmc()}};
+$('#bmcChips').onclick=e=>{const o=e.target.closest('[data-open]');if(o)openIdea(o.dataset.open)};
+const bm=$('#bmc'),cur=()=>S.bmc[bmcIdea];
+bm.addEventListener('submit',e=>{e.preventDefault();const k=e.target.dataset.k,v=e.target[0].value.trim();if(!v)return;cur()[k].push({id:uid(),t:v});save();rBmc();bm.querySelector(`form[data-k="${k}"] input`).focus()});
+bm.addEventListener('click',e=>{if(!e.target.classList.contains('x'))return;const li=e.target.closest('li');cur()[li.dataset.k]=cur()[li.dataset.k].filter(x=>x.id!==li.dataset.id);save();rBmc()});
+bm.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('bt')&&!e.shiftKey){e.preventDefault();e.target.blur()}});
+bm.addEventListener('focusout',e=>{if(!e.target.classList.contains('bt'))return;const li=e.target.closest('li'),arr=cur()[li.dataset.k],it=arr.find(x=>x.id===li.dataset.id),v=e.target.innerText.trim();if(!it)return;
+  if(!v){cur()[li.dataset.k]=arr.filter(x=>x!==it);save();setTimeout(rBmc)}else if(v!==it.t){it.t=v;save()}});
+
+/* ---------- menu & data ---------- */
+const menu=$('#menu');
+$('#menuBtn').onclick=e=>{e.stopPropagation();menu.hidden=!menu.hidden};
+document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))menu.hidden=true});
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+async function copy(t){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}}
+const slug=()=>(S.name||'bisnis').replace(/[^\w-]+/g,'_')+'_'+today();
+function planRows(){const r=[['Unit','Entitas','Ide','Status ide','Jenis','Item','Tanggal target','Selesai']];
+  S.ideas.forEach(i=>{const u=unit(i.unit)||{},base=[u.name||'Lainnya',u.entity||'',i.title,STATUS[i.status]];if(!i.steps.length&&!i.ms.length)r.push([...base,'','','','']);
+    i.steps.forEach(s=>r.push([...base,'Langkah',s.t,'',s.done?'Ya':'Belum']));sortMs(i.ms).forEach(m=>r.push([...base,'Milestone',m.t,m.date||'',m.done?'Ya':'Belum']))});return r}
+const tsv=r=>r.map(x=>x.map(v=>String(v??'').replace(/[\t\n\r]+/g,' ')).join('\t')).join('\n');
+const csv=r=>'﻿'+r.map(x=>x.map(v=>{v=String(v??'');return/[",\n\r;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');
+let deferred;
+const M={
+  install:async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;menu.querySelector('[data-m=install]').hidden=true},
+  backup:()=>{dl('BizPlanner_'+slug()+'.json',JSON.stringify(S,null,2),'application/json');toast('Cadangan diunduh')},
+  restore:()=>$('#file').click(),
+  copyPlan:async()=>{await copy(tsv(planRows()));toast('Tersalin. Tempel di sel A1 Google Sheets')},
+  copyBmc:async()=>{await copy(tsv([['Ide','Unit','Blok','Isi'],...ideaSorted().flatMap(i=>BMC.flatMap(([k,t])=>((S.bmc[i.id]||{})[k]||[]).map(x=>[i.title,uname(i.unit),t,x.t])))]));toast('Canvas tersalin. Tempel di Google Sheets')},
+  csv:()=>dl('Rencana_'+slug()+'.csv',csv(planRows()),'text/csv'),
+  print:()=>setTimeout(print,100),
+  seed:()=>{if(typeof SEED!=='undefined'&&confirm('Ganti semua data dengan data awal dari Roadmap.xlsx? Perubahanmu akan hilang.')){S=norm(JSON.parse(JSON.stringify(SEED)));save();render();toast('Data awal dimuat')}},
+  reset:()=>{if(confirm('Hapus SEMUA ide, milestone, dan canvas? Sebaiknya simpan cadangan dulu.')){S=norm({});save();render();toast('Data dihapus')}}};
+menu.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;menu.hidden=true;M[b.dataset.m]()};
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());const n=d.ideas?norm(d):d.milestones||d.bmc?migrate(d):null;if(!n)throw 0;
+    if(!confirm('Ganti data sekarang dengan isi "'+f.name+'"?'))return;S=n;save();render();toast('Data dipulihkan')}catch(err){toast('File tidak dikenali')}};
+
+/* ---------- PWA ---------- */
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;menu.querySelector('[data-m=install]').hidden=false});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+render();
+
+</script>
+</body>
+</html>
