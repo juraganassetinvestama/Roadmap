@@ -261,7 +261,7 @@ select.chip.usel{appearance:auto;padding-right:8px;color:var(--ink);font:inherit
 .gs .links button{color:var(--mut);text-decoration:underline;font-size:13px}.gs .links .warn{color:#b3261e}
 .gs label.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 8px}.gs label.chk input{width:18px;height:18px;margin:0;accent-color:var(--acc)}
 /* growth paths */
-.bizmode{margin:0 0 12px;display:inline-flex}
+.pathsec{margin:22px 0 8px}.sec-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px}.sec-h h2{margin:0;font-size:20px;letter-spacing:-.01em}.sec-h span{font-size:13px;color:var(--mut)}
 .path{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:14px 16px 8px;margin-bottom:12px;border-top:4px solid var(--pc)}
 .path-h{display:flex;gap:10px;align-items:flex-start}.path-h>div{flex:1}
 .path-h h3{margin:0;font-size:18px;letter-spacing:-.01em}
@@ -416,9 +416,7 @@ dialog .row{display:flex;gap:10px}dialog .row label{flex:1}
 <main>
   <section class="view on wrap" id="v-ide">
     <div class="head"><div><h1>Business</h1><p id="ideSub"></p></div><button class="btn" id="newIdea">+ Business</button></div>
-    <div class="seg bizmode" id="bizMode"><button data-bm="paths">Growth paths</button><button data-bm="list">All businesses</button></div>
     <div class="chips" id="chips"></div>
-    <div id="paths"></div>
     <div class="ideas" id="ideas"></div>
   </section>
   <section class="view wrap" id="v-ms">

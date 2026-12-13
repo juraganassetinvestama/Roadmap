@@ -261,7 +261,7 @@ select.chip.usel{appearance:auto;padding-right:8px;color:var(--ink);font:inherit
 .gs .links button{color:var(--mut);text-decoration:underline;font-size:13px}.gs .links .warn{color:#b3261e}
 .gs label.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 8px}.gs label.chk input{width:18px;height:18px;margin:0;accent-color:var(--acc)}
 /* growth paths */
-.bizmode{margin:0 0 12px;display:inline-flex}
+.pathsec{margin:22px 0 8px}.sec-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 10px}.sec-h h2{margin:0;font-size:20px;letter-spacing:-.01em}.sec-h span{font-size:13px;color:var(--mut)}
 .path{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:14px 16px 8px;margin-bottom:12px;border-top:4px solid var(--pc)}
 .path-h{display:flex;gap:10px;align-items:flex-start}.path-h>div{flex:1}
 .path-h h3{margin:0;font-size:18px;letter-spacing:-.01em}
@@ -416,9 +416,7 @@ dialog .row{display:flex;gap:10px}dialog .row label{flex:1}
 <main>
   <section class="view on wrap" id="v-ide">
     <div class="head"><div><h1>Business</h1><p id="ideSub"></p></div><button class="btn" id="newIdea">+ Business</button></div>
-    <div class="seg bizmode" id="bizMode"><button data-bm="paths">Growth paths</button><button data-bm="list">All businesses</button></div>
     <div class="chips" id="chips"></div>
-    <div id="paths"></div>
     <div class="ideas" id="ideas"></div>
   </section>
   <section class="view wrap" id="v-ms">
@@ -612,15 +610,14 @@ function card(i){const no=(card.no||{})[i.id];const st=i.steps.filter(s=>s.done)
   <form class="tgt-add" data-add="${i.id}"><span>+</span><input name="t" placeholder="Add target" autocomplete="off" enterkeyhint="done"></form>
   <div class="ifoot"><span>BMC ${bmcFill(i.id)}/9</span><button data-open="${i.id}">Detail →</button></div></div>`}
 const sortIdeas=a=>{const o=Object.fromEntries(ideaSeq().map((i,n)=>[i.id,n]));return a.slice().sort((x,y)=>o[x.id]-o[y.id])};
-let bizMode='paths';
 function stageState(i,p){if(!inPlan(i))return'later';if(unlocked(i))return'on';const firstLocked=p?p.stages.map(idea).find(x=>x&&inPlan(x)&&!unlocked(x)):null;return firstLocked===i?'next':'lock'}
 function stageLi(i,k,n,p,no){const st=stageState(i,p),t=startM(i);
   return `<li class="st-${st} ${p&&k===n-1?'goal':''}"><button data-open="${i.id}"><span class="sdot">${st==='on'?'✓':st==='lock'?'🔒':k+1}</span><div><small>${p?`Stage ${k+1}${k===n-1?' · end goal':''}`:''}${no[i.id]?`${p?' · ':''}#${no[i.id]}`:''}</small><b>${esc(i.title||'Untitled')}</b>
     <em>${i.capital?rp(i.capital):'Capital not set'}${i.income?' · '+rp(i.income)+'/mo':''} · ${st==='later'?'Later — not in the shortlist':st==='on'?'Unlocked':t!=null?(st==='next'?'Next · ':'Locked until ')+blnTh(t):'—'}</em></div></button></li>`}
-function rPaths(){const no=seqNo(),ord=Object.fromEntries(ideaSeq().map((i,n)=>[i.id,n]));
+function pathsHtml(){const no=seqNo(),ord=Object.fromEntries(ideaSeq().map((i,n)=>[i.id,n]));
   const ps=S.paths.slice().sort((a,b)=>Math.min(...a.stages.map(x=>ord[x]??999))-Math.min(...b.stages.map(x=>ord[x]??999)));
   const inAny=new Set(S.paths.flatMap(p=>p.stages)),solo=ideaSeq().filter(i=>!inAny.has(i.id)&&inPlan(i));
-  $('#paths').innerHTML=ps.map(p=>{const st=p.stages.map(idea).filter(Boolean),u=st.filter(i=>unlocked(i)).length,cap=st.filter(inPlan).reduce((a,i)=>a+(+i.capital||0),0);
+  return ps.map(p=>{const st=p.stages.map(idea).filter(Boolean),u=st.filter(i=>unlocked(i)).length,cap=st.filter(inPlan).reduce((a,i)=>a+(+i.capital||0),0);
     return `<section class="path" style="--pc:${p.color}"><div class="path-h"><div><h3>${esc(p.name)}</h3><p class="goal">🏁 Goal: <b>${esc(p.goal||'—')}</b></p></div><button data-editpath="${p.id}">Edit</button></div>
     ${p.story?`<p class="pstory">${esc(p.story)}</p>`:''}
     <div class="pprog"><span>${u} of ${st.length} stages unlocked${cap?' · '+rp(cap)+' to the goal':''}</span><span class="bar"><i style="width:${st.length?u/st.length*100:0}%"></i></span></div>
@@ -629,15 +626,12 @@ function rPaths(){const no=seqNo(),ord=Object.fromEntries(ideaSeq().map((i,n)=>[
    +`<button class="btn soft paths-add" data-newpath>+ New growth path</button>`}
 function newPath(cb){const name=prompt('Name of the growth path (e.g. the business it grows from):');if(!name||!name.trim())return;const goal=prompt('End goal — what should it become?','')||'';
   const cols=['#1f6f5c','#b7791f','#3b6ea8','#8a4fb0','#c0504d','#5f8a3a','#a0782c','#5d6470'];const p={id:uid(),name:name.trim(),goal:goal.trim(),story:'',color:cols[S.paths.length%cols.length],stages:[]};S.paths.push(p);save();if(cb)cb(p);render()}
-$('#paths').onclick=e=>{const o=e.target.closest('[data-open]');if(o)return openIdea(o.dataset.open);
+function pathsClick(e){
   if(e.target.closest('[data-newpath]'))return newPath();
   const ed=e.target.closest('[data-editpath]');if(ed){const p=S.paths.find(x=>x.id===ed.dataset.editpath);const name=prompt('Path name (leave empty to delete the path — its businesses stay):',p.name);if(name===null)return;
     if(!name.trim()){if(confirm(`Delete the growth path "${p.name}"? Its businesses become standalone.`)){S.paths=S.paths.filter(x=>x!==p);reschedule();render()}return}
     const goal=prompt('End goal:',p.goal);const story=prompt('Short story — how it grows (optional):',p.story);p.name=name.trim();if(goal!==null)p.goal=goal.trim();if(story!==null)p.story=story.trim();save();render()}};
-$('#bizMode').onclick=e=>{const b=e.target.closest('[data-bm]');if(b){bizMode=b.dataset.bm;rIdeas()}};
-function rIdeas(){document.querySelectorAll('#bizMode button').forEach(b=>b.classList.toggle('on',b.dataset.bm===bizMode));const pm=bizMode==='paths';$('#chips').style.display=pm?'none':'';$('#ideas').style.display=pm?'none':'';$('#paths').style.display=pm?'':'none';
-  if(pm){rPaths();const ms=S.ideas.flatMap(i=>i.ms);$('#ideSub').textContent=`${S.paths.length} growth paths · ${S.ideas.filter(inPlan).length} businesses in the shortlist · ${ms.filter(m=>m.done).length}/${ms.length} milestones hit`;return}
-if(unitF!=='all'&&unitF!==''&&!unit(unitF))unitF='all';
+function rIdeas(){if(unitF!=='all'&&unitF!==''&&!unit(unitF))unitF='all';
   const inU=i=>unitF==='all'||i.unit===unitF,flt=k=>i=>k==='all'||(k==='top'?inPlan(i):k==='later'?!inPlan(i):i.status===k),cnt=k=>S.ideas.filter(i=>inU(i)&&flt(k)(i)).length;
   if(!S.plan.top&&(statusF==='top'||statusF==='later'))statusF='all';
   $('#chips').innerHTML=[...(S.plan.top?[['top','Shortlist'],['later','Later']]:[]),['all','All'],...Object.entries(STATUS)].map(([k,l])=>`<button class="chip ${statusF===k?'on':''}" data-f="${k}">${l}<b>${cnt(k)}</b></button>`).join('')
@@ -818,7 +812,7 @@ function rMs(){const yrs=yearsList(),all=S.ideas.filter(inPlan).flatMap(i=>i.ms.
   const first={};S.ideas.forEach(i=>i.ms.forEach(m=>{if(m.date){const k=i.unit||'';if(!first[k]||m.date<first[k])first[k]=m.date}}));
   const nodate=all.filter(x=>!x.m.date);
   const row=({m,i})=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-i="${i.id}" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}<button class="rt" data-open="${i.id}">${esc(i.title)}</button></span></label>${m.date?`<small>${fmtDM(m.date)}</small>`:''}</li>`;
-  $('#msBody').innerHTML=flywheel()+planner()+(yrs.length?`<div class="charts"><div class="card"><div class="ch-h"><b>Revenue</b><span><i class="lg t"></i>Target <i class="lg r"></i>Actual</span></div>${bars(yrs,'omzet',shortRp)}</div>
+  $('#msBody').innerHTML=flywheel()+`<section class="pathsec"><div class="sec-h"><h2>Growth paths</h2><span>${S.paths.length} paths · each stage unlocks when its capital is there</span></div><div id="paths">${pathsHtml()}</div></section>`+planner()+(yrs.length?`<div class="charts"><div class="card"><div class="ch-h"><b>Revenue</b><span><i class="lg t"></i>Target <i class="lg r"></i>Actual</span></div>${bars(yrs,'omzet',shortRp)}</div>
     <div class="card"><div class="ch-h"><b>Employees</b><span>people</span></div>${bars(yrs,'emp',nf)}</div></div>
     <div class="chips ynav">${yrs.map(y=>`<a class="chip ${y===cy?'on':''}" href="#y${y}">${y}</a>`).join('')}</div>`:'')
   +yrs.map((y,n)=>{const yd=Y(y),list=all.filter(x=>x.m.date&&x.m.date.slice(0,4)===y).sort((a,b)=>a.m.date.localeCompare(b.m.date)),dn=list.filter(x=>x.m.done).length;
@@ -833,6 +827,7 @@ function rMs(){const yrs=yearsList(),all=S.ideas.filter(inPlan).flatMap(i=>i.ms.
 const mb=$('#msBody');
 mb.addEventListener('click',e=>{const fn=e.target.closest('.fw-node,[data-fw]');if(e.target.closest('#fwCenter [data-open]'))return openIdea(e.target.closest('[data-open]').dataset.open);if(fn){fwPaused=true;clearInterval(fwTimer);fwShow(+(fn.dataset.k??fn.dataset.fw));$('#fwPlay').textContent='▶ Play';return}
   if(e.target.id==='fwPlay'){fwPaused=!fwPaused;e.target.textContent=fwPaused?'▶ Play':'❚❚ Pause';fwStart();return}
+  if(e.target.closest('#paths [data-newpath],#paths [data-editpath]'))return pathsClick(e);
   const o=e.target.closest('[data-open]');if(o){e.preventDefault();return openIdea(o.dataset.open)}
   if(e.target.closest('[data-addyr]')){const ys=yearsList(),n=String(ys.length?+ys[ys.length-1]+1:+today().slice(0,4));Y(n);save();rMs();document.getElementById('y'+n).scrollIntoView({behavior:'smooth'})}
   const a=e.target.closest('.ynav a');if(a){e.preventDefault();document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:'smooth',block:'start'})}});

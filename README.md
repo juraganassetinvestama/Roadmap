@@ -5,8 +5,8 @@ Offline app (PWA) to plan every business in the JURAGAN Group: dated milestones,
 Starting data comes from the **Roadmap** sheet in `Roadmap.xlsx`: 39 businesses (action items), each with milestones and a BMC.
 
 ## Tabs
-- **Business**: the 39 businesses in funding order (#1, #2, …), with status, capital, monthly income, start date and a milestone checklist.
-- **Roadmap**: flywheel (each business's profit funds the next), the **capital & income planner**, and a year-by-year timeline 2027 → 2050 with targets vs actuals.
+- **Business**: the businesses in funding order (#1, #2, …), each with status, capital, monthly income, start date and its milestones / action items to tick off.
+- **Roadmap**: flywheel (each business's profit funds the next), **growth paths** (stages toward each end goal), the **capital & income planner**, and a year-by-year timeline 2027 → 2050 with targets vs actuals.
 - **BMC**: one business = one Business Model Canvas, as a table.
 
 ## Shortlist (top 20)
@@ -18,8 +18,8 @@ Change the size in the planner (0 = plan everything), or force a business in/out
 
 ## Growth paths
 Many businesses are stages of one business growing towards an end goal — e.g. JURAGAN starts as a finance tracker app and ends as a securities company.
-Business tab → **Growth paths** shows each path with its stages (unlocked ✓, next, locked 🔒). A stage starts after the previous stage has run for the set number of months.
-Put a business in a path and pick its stage from its details; edit or add paths from the Growth paths view.
+Roadmap tab → **Growth paths** (below the flywheel) shows each path with its stages (unlocked ✓, next, locked 🔒). A stage starts after the previous stage has run for the set number of months.
+Put a business in a path and pick its stage from its details; edit or add paths from that section.
 
 ## Flywheel
 Unlocked businesses (starters, running, or past their start date) are green and pass coins to the next one; the next business to unlock pulses amber; the rest are locked 🔒 until free cash covers their capital.
