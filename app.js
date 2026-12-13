@@ -1,7 +1,7 @@
 const KEY='bizplanner.v2',OLD='bizplanner.v1';
 const BMC=[['kp','Key Partners','Who are the key partners & suppliers?'],['ka','Key Activities','The most important things to do'],['kr','Key Resources','Main assets: people, tools, capital, brand'],['vp','Value Proposition','What problem do you solve? Why you?'],['cr','Customer Relationships','How to win & keep customers'],['ch','Channels','How you reach & sell'],['cs','Customer Segments','Who is this value for?'],['cost','Cost Structure','Biggest costs'],['rev','Revenue Streams','Where does the money come from?']];
 const STATUS={jalan:'Running',ide:'Planned',tunda:'On hold',selesai:'Done'};
-const PLAN0={from:'2027-01',cash:100e6,loan:50,ramp:18,lag:12,gap:3,prio:'modal'};
+const PLAN0={from:'2027-01',cash:100e6,loan:50,ramp:18,lag:12,gap:3,prio:'modal',top:20};
 const ORDER={jalan:0,ide:1,tunda:2,selesai:3};
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -22,7 +22,7 @@ function norm(d){d=d||{};d.name=d.name||'Bisnis Saya';d.units=Array.isArray(d.un
   const ids=new Set(d.units.map(u=>u.id)),bmc={};
   d.ideas.forEach(i=>{i.id=i.id||uid();i.steps=i.steps||[];i.ms=i.ms||[];i.status=STATUS[i.status]?i.status:'ide';i.title=i.title||'';i.why=i.why||'';if(!ids.has(i.unit))i.unit='';
     const b=d.bmc[i.id]||{};bmc[i.id]=Object.fromEntries(BMC.map(([k])=>[k,(Array.isArray(b[k])?b[k]:[]).map(x=>typeof x==='string'?{id:uid(),t:x}:x).filter(x=>x&&x.t)]))});
-  d.plan={...PLAN0,...(d.plan||{})};d.ideas.forEach(i=>{i.capital=+i.capital||0;i.income=+i.income||0;i.after=i.after||'';i.alloc=+i.alloc||0;delete i.top});
+  d.plan={...PLAN0,...(d.plan||{})};d.ideas.forEach(i=>{i.capital=+i.capital||0;i.income=+i.income||0;i.after=i.after||'';i.alloc=+i.alloc||0;i.fit=Math.min(5,Math.max(1,+i.fit||3));i.fitWhy=i.fitWhy||'';i.pick=i.pick||'';delete i.top});
   d.bmc=bmc;d.years=d.years&&typeof d.years==='object'?d.years:{};Object.values(d.years).forEach(y=>{y.t=y.t||{};y.r=y.r||{}});return d}
 function migrate(o){const u={id:uid(),name:'General'},d={name:o.name,units:[u],bmc:Object.fromEntries(BMC.map(([k])=>[k,((o.bmc||{})[k]||[]).map(n=>({id:uid(),t:n.t}))])),ideas:[]};
   const g={};(o.milestones||[]).forEach(m=>(g[m.cat||'General']=g[m.cat||'General']||[]).push(m));
@@ -56,8 +56,10 @@ function toV4(d){if(d.v4)return d;const seed=typeof SEED!=='undefined'?SEED:null
   d.ideas.forEach(i=>{if(OLD_DEP[i.id]&&i.after===OLD_DEP[i.id])i.after='';const s=sid[i.id];if(!i.alloc&&s&&s.alloc)i.alloc=Math.min(s.alloc,i.capital||s.alloc)});
   if(d.plan&&(d.plan.cash===790e6||d.plan.cash==null))d.plan.cash=100e6;d.v4=1;d.planned=1;return d}
 function toV5(d){if(d.v5)return d;d.ideas.forEach(i=>{if(i.title==='Build Coffee brand')i.title='kopiBRU';if(i.title==='Strategic land in Blora > 1,500 m² → housing cluster')i.title='Kavling Blora — strategic land > 1,500 m² → housing cluster';if(i.why==="Coffee brand as the group's cash-flow engine.")i.why="Coffee brand — the group's cash-flow engine."});d.v5=1;return d}
-let S=toV5(toV4(norm(toV3(load())))),view='ide',statusF='all',unitF='all',bmcIdea=null,openId=null;
-function save(){S.updated=new Date().toISOString();try{gsAuto()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Auto-save failed — download a backup!')}}
+function toV6(d){if(d.v6)return d;const sid=typeof SEED!=='undefined'?Object.fromEntries(SEED.ideas.map(i=>[i.id,i])):{};
+  d.ideas.forEach(i=>{const s=sid[i.id];if(s&&s.fit){i.fit=s.fit;i.fitWhy=i.fitWhy||s.fitWhy}});d.plan.top=d.plan.top??20;d.v6=1;d.planned=1;return d}
+let S=toV6(toV5(toV4(norm(toV3(load()))))),view='ide',statusF='top',unitF='all',bmcIdea=null,openId=null;
+function save(){SL=null;S.updated=new Date().toISOString();try{gsAuto()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Auto-save failed — download a backup!')}}
 const idea=id=>S.ideas.find(i=>i.id===id);
 const unit=id=>S.units.find(u=>u.id===id);
 function prog(i){const all=[...i.steps,...i.ms],d=all.filter(x=>x.done).length;return{d,n:all.length,p:all.length?Math.round(d/all.length*100):(i.status==='selesai'?100:0)}}
@@ -68,7 +70,15 @@ const bmcFill=id=>{const b=S.bmc[id]||{};return BMC.filter(([k])=>(b[k]||[]).len
 const startOf=i=>i.ms.reduce((a,m)=>m.date&&(!a||m.date<a)?m.date:a,'')||(i.start?i.start+'-01':'');
 // starter businesses (capital already allocated, or already running) come first, then the rest by start month & capital
 const starter=i=>(+i.alloc||0)>0||i.status==='jalan'||i.status==='selesai';
-const ideaSeq=()=>S.ideas.slice().sort((x,y)=>(x.status==='tunda')-(y.status==='tunda')||(startOf(x)||'9999').slice(0,7).localeCompare((startOf(y)||'9999').slice(0,7))||(starter(y)-starter(x))||(+x.capital||0)-(+y.capital||0));
+/* ---------- shortlist: top N by ROI × ecosystem fit ---------- */
+const roi=i=>(+i.capital||0)>0?(+i.income||0)*12/(+i.capital):0;
+const score=i=>roi(i)*(i.fit||3)/5;
+let SL=null;
+function shortlistSet(){const N=+S.plan.top||0,live=S.ideas.filter(i=>i.status!=='tunda');if(!N)return new Set(live.map(i=>i.id));
+  const forced=live.filter(i=>(starter(i)||i.pick==='in')&&i.pick!=='out'),rest=live.filter(i=>!forced.includes(i)&&i.pick!=='out').sort((a,b)=>((b.fit||3)>=3)-((a.fit||3)>=3)||score(b)-score(a));
+  return new Set([...forced,...rest.slice(0,Math.max(0,N-forced.length))].map(i=>i.id))}
+const inPlan=i=>(SL||(SL=shortlistSet())).has(i.id);
+const ideaSeq=()=>S.ideas.slice().sort((x,y)=>(inPlan(y)-inPlan(x))||(inPlan(x)?0:score(y)-score(x))||(x.status==='tunda')-(y.status==='tunda')||(startOf(x)||'9999').slice(0,7).localeCompare((startOf(y)||'9999').slice(0,7))||(starter(y)-starter(x))||(+x.capital||0)-(+y.capital||0));
 /* ---------- penjadwal otomatis: modal & income ---------- */
 const mIdx=s=>{const[y,m]=s.split('-');return +y*12+(+m-1)},mStr=t=>Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');
 const blnTh=t=>new Date(Math.floor(t/12),t%12,1).toLocaleDateString('en-GB',{month:'short',year:'numeric'});
@@ -83,9 +93,9 @@ const incAt=(i,t,st)=>st==null||t<st?0:(+i.income||0)*Math.min(1,(t-st+1)/Math.m
 function simulate(){const P=S.plan,f=mIdx(P.from),st={},inc=[];let last=-1e9;let cash=+P.cash||0;
   S.ideas.forEach(i=>{if(pinned(i)||i.status==='tunda'){const t=startM(i);if(t!=null){st[i.id]=t;if(i.status!=='tunda'&&t>=f)last=Math.max(last,t)}}});
   const pr=P.prio==='payback'?(a,b)=>payback(a)-payback(b):(a,b)=>(+a.capital||0)-(+b.capital||0);
-  const pend=S.ideas.filter(i=>!pinned(i)&&i.status!=='tunda').sort((a,b)=>(starter(b)-starter(a))||(funded(b)-funded(a))||pr(a,b)||(a.created||0)-(b.created||0));
+  const pend=S.ideas.filter(i=>!pinned(i)&&i.status!=='tunda'&&inPlan(i)).sort((a,b)=>(starter(b)-starter(a))||(funded(b)-funded(a))||pr(a,b)||(a.created||0)-(b.created||0));
   const ok=(i,t)=>{const d=i.after&&idea(i.after);return!d||d.status==='tunda'||(st[d.id]!=null&&!pend.includes(d)&&t>=st[d.id]+(+P.lag||0))};
-  const run=S.ideas.filter(i=>i.status!=='tunda');
+  const run=S.ideas.filter(i=>i.status!=='tunda'&&(inPlan(i)||pinned(i)));
   for(let t=f;t<f+12*60;t++){cash+=run.reduce((a,i)=>a+incAt(i,t,st[i.id]),0);
     run.forEach(i=>{if(pinned(i)&&st[i.id]===t&&t>f)cash-=own(i)});
     while(pend.length){const c=pend.find(i=>ok(i,t)),go=c&&own(c)===0&&funded(c);if(!c||(!go&&t<last+(+P.gap||0))||cash<own(c))break;
@@ -94,13 +104,13 @@ function simulate(){const P=S.plan,f=mIdx(P.from),st={},inc=[];let last=-1e9;let
     if(!pend.length&&t%12===11&&Math.floor(t/12)>=2050)break}
   return{st,inc,left:pend}}
 function reschedule(){const before=seqNo(),r=simulate();
-  S.ideas.forEach(i=>{const t=r.st[i.id];if(t==null||pinned(i)||i.status==='tunda')return;const cur=startM(i);
+  S.ideas.forEach(i=>{const t=r.st[i.id];if(t==null||pinned(i)||i.status==='tunda'||!inPlan(i))return;const cur=startM(i);
     if(cur==null){i.start=mStr(t);return}const k=t-cur;if(k)i.ms.forEach(m=>{if(m.date)m.date=addMonths(m.date,k)});i.start=mStr(t)});
   const after=seqNo(),moved=S.ideas.filter(i=>before[i.id]!==after[i.id]);save();return{moved,before,after,left:r.left}}
 function plannedToast(r,i){if(r.left.length)toast(r.left.length+' businesses never get funded — check capital/income');
   else if(i&&r.before[i.id]!==r.after[i.id])toast(`Order changed: ${i.title.slice(0,30)} #${r.before[i.id]} → #${r.after[i.id]}`);
   else if(r.moved.length)toast(r.moved.length+' businesses moved in the order');else toast('Schedule updated')}
-const seqNo=()=>Object.fromEntries(ideaSeq().map((i,n)=>[i.id,n+1]));
+const seqNo=()=>Object.fromEntries(ideaSeq().map((i,n)=>[i.id,inPlan(i)?n+1:0]));
 if(S.planned!==2){S.planned=2;reschedule()}
 const ideaSorted=()=>{const uo=Object.fromEntries(S.units.map((u,n)=>[u.id,n]));return S.ideas.slice().sort((x,y)=>(uo[x.unit]??99)-(uo[y.unit]??99)||(x.created||0)-(y.created||0))};
 const ideaOptions=cur=>[...S.units.map(u=>[u.id,u.name]),['','Other']].map(([id,n])=>{const l=ideaSorted().filter(i=>i.unit===id);return l.length?`<optgroup label="${esc(n)}">${l.map(i=>`<option value="${i.id}" ${i.id===cur?'selected':''}>${esc(i.title||'Untitled')} · ${bmcFill(i.id)}/9</option>`).join('')}</optgroup>`:''}).join('');
@@ -111,24 +121,26 @@ $('#bizName').oninput=e=>{S.name=e.target.value;document.title=(S.name||'BizPlan
 function render(){$('#bizName').value=S.name;document.title=(S.name||'BizPlanner')+' · BizPlanner';({ide:rIdeas,ms:rMs,bmc:rBmc})[view]()}
 
 /* ---------- ideas ---------- */
+const fitDots=f=>`<i class="dots">${[1,2,3,4,5].map(k=>`<s class="${k<=f?'on':''}"></s>`).join('')}</i>`;
 function card(i){const no=(card.no||{})[i.id];const st=i.steps.filter(s=>s.done).length,md=i.ms.filter(m=>m.done).length,pp=i.ms.length?Math.round(md/i.ms.length*100):0;
-  return `<div class="idea" data-id="${i.id}"><button class="ihead" data-open="${i.id}"><div class="r1"><span class="st st-${i.status}">${STATUS[i.status]}</span><span class="ulab">${esc(uname(i.unit))}</span></div>
-  <div class="seqcap"><b>#${no||'–'}</b>${starter(i)?'<em class="stag">Starter</em>':''}${i.capital?`<span>Capital ${rp(i.capital)}${i.alloc?` (${funded(i)?'fully':rp(i.alloc)} allocated)`:''}</span>`:''}${startOf(i)?`<span>${i.income?rp(i.income)+'/mo · ':''}Starts ${fmt(startOf(i))}</span>`:''}</div><h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${i.why?`<p>${esc(i.why.split('\n')[0])}</p>`:''}</button>
+  return `<div class="idea ${no?'':'is-later'}" data-id="${i.id}"><button class="ihead" data-open="${i.id}"><div class="r1"><span class="st st-${i.status}">${STATUS[i.status]}</span><span class="ulab">${esc(uname(i.unit))}</span></div>
+  <div class="seqcap">${no?`<b>#${no}</b>`:'<em class="stag later">Later</em>'}${starter(i)?'<em class="stag">Starter</em>':''}${i.capital?`<span>Capital ${rp(i.capital)}${i.alloc?` (${funded(i)?'fully':rp(i.alloc)} allocated)`:''}</span>`:''}${startOf(i)?`<span>${i.income?rp(i.income)+'/mo · ':''}${no?'Starts '+fmt(startOf(i)):''}</span>`:''}</div><div class="fitrow">${i.capital&&i.income?`<span>ROI <b>${Math.round(roi(i)*100)}%</b>/yr</span>`:''}<span title="${esc(i.fitWhy)}">Ecosystem fit ${fitDots(i.fit)}</span></div><h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${i.why?`<p>${esc(i.why.split('\n')[0])}</p>`:''}</button>
   <div class="tgt-h"><span>Milestone / target</span><b>${md}/${i.ms.length}</b></div>
   ${i.ms.length?`<div class="pr"><div class="bar"><i style="width:${pp}%"></i></div><span>${pp}%</span></div>`:''}
   <ul class="tgt">${sortMs(i.ms).map(m=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}</span></label>${m.date?`<small>${fmt(m.date)}</small>`:''}</li>`).join('')}</ul>
   <form class="tgt-add" data-add="${i.id}"><span>+</span><input name="t" placeholder="Add target" autocomplete="off" enterkeyhint="done"></form>
   <div class="ifoot"><span>BMC ${bmcFill(i.id)}/9</span><button data-open="${i.id}">Detail →</button></div></div>`}
-const sortIdeas=a=>{const o=seqNo();return a.slice().sort((x,y)=>o[x.id]-o[y.id])};
+const sortIdeas=a=>{const o=Object.fromEntries(ideaSeq().map((i,n)=>[i.id,n]));return a.slice().sort((x,y)=>o[x.id]-o[y.id])};
 function rIdeas(){if(unitF!=='all'&&unitF!==''&&!unit(unitF))unitF='all';
-  const inU=i=>unitF==='all'||i.unit===unitF,cnt=k=>S.ideas.filter(i=>inU(i)&&(k==='all'||i.status===k)).length;
-  $('#chips').innerHTML=[['all','All'],...Object.entries(STATUS)].map(([k,l])=>`<button class="chip ${statusF===k?'on':''}" data-f="${k}">${l}<b>${cnt(k)}</b></button>`).join('')
+  const inU=i=>unitF==='all'||i.unit===unitF,flt=k=>i=>k==='all'||(k==='top'?inPlan(i):k==='later'?!inPlan(i):i.status===k),cnt=k=>S.ideas.filter(i=>inU(i)&&flt(k)(i)).length;
+  if(!S.plan.top&&(statusF==='top'||statusF==='later'))statusF='all';
+  $('#chips').innerHTML=[...(S.plan.top?[['top','Shortlist'],['later','Later']]:[]),['all','All'],...Object.entries(STATUS)].map(([k,l])=>`<button class="chip ${statusF===k?'on':''}" data-f="${k}">${l}<b>${cnt(k)}</b></button>`).join('')
     +`<select class="chip usel" id="unitSel" aria-label="Filter unit"><option value="all">All units</option>${S.units.map(u=>`<option value="${u.id}" ${unitF===u.id?'selected':''}>${esc(uname(u.id))}</option>`).join('')}${S.ideas.some(i=>!i.unit)?`<option value="" ${unitF===''?'selected':''}>Other</option>`:''}</select>`;
   const act=S.ideas.filter(i=>i.status==='jalan').length,ms=S.ideas.flatMap(i=>i.ms),lt=ms.filter(late).length;
   $('#ideSub').textContent=S.ideas.length?`${S.ideas.length} businesses · ${act} running · ${ms.filter(m=>m.done).length}/${ms.length} milestones hit${lt?' · '+lt+' late':''}`:'Break each business into dated milestones.';
   if(!S.ideas.length){$('#ideas').innerHTML=`<div class="empty"><h3>No businesses yet</h3><p>Write down one plan, then break it into dated milestones.</p><button class="btn" data-new>+ Add your first business</button></div>`;return}
-  const list=sortIdeas(S.ideas.filter(i=>inU(i)&&(statusF==='all'||i.status===statusF)));
-  card.no=seqNo();$('#ideas').innerHTML=list.length?list.map(card).join(''):`<div class="empty"><p style="margin:0">No businesses match this filter.</p></div>`}
+  const list=sortIdeas(S.ideas.filter(i=>inU(i)&&flt(statusF)(i)));
+  card.no=seqNo();$('#ideas').innerHTML=(statusF==='top'?`<p class="note">Top ${S.plan.top} = starter businesses + the best <b>ROI × ecosystem fit</b> (businesses that reuse kopiBRU, JURAGAN, Kavling & myKASIR first). Change capital, income or fit and the list re-ranks. Only these are planned in the flywheel.</p>`:statusF==='later'?`<p class="note">Parked for later — lower ROI or little link to the current ecosystem. Use “Always include” in a business's details to bring it into the plan.</p>`:'')+(list.length?list.map(card).join(''):`<div class="empty"><p style="margin:0">No businesses match this filter.</p></div>`)}
 $('#chips').onclick=e=>{const c=e.target.closest('[data-f]');if(c){statusF=c.dataset.f;rIdeas()}};
 $('#chips').onchange=e=>{if(e.target.id==='unitSel'){unitF=e.target.value;rIdeas()}};
 $('#ideas').onclick=e=>{const o=e.target.closest('[data-open]');if(o)return openIdea(o.dataset.open);if(e.target.closest('[data-new]'))newIdea()};
@@ -174,6 +186,12 @@ function rSheet(){const i=idea(openId);if(!i)return;const sp=i.steps.filter(s=>s
   <p class="hint">${pinned(i)?'🔒 Running — its dates stay fixed; capital & income still feed the plan.':`Starts <b>${startOf(i)?blnTh(mIdx(startOf(i).slice(0,7))):'—'}</b> as #${seqNo()[i.id]}${i.income&&i.capital?` · pays back in ~${Math.ceil(payback(i))} months`:''}. Change capital, allocation or income and the order updates.`}</p>
   <label class="lbl">Start after</label>
   <select class="sel" data-pf="after"><option value="">— No prerequisite —</option>${ideaSeq().filter(x=>x!==i).map(x=>`<option value="${x.id}" ${i.after===x.id?'selected':''}>${esc(x.title||'Untitled')}</option>`).join('')}</select>
+  <label class="lbl">Ecosystem fit <span class="lblh">— how much it reuses kopiBRU, JURAGAN, Kavling, myKASIR</span></label>
+  <div class="seg fitseg">${[1,2,3,4,5].map(k=>`<button data-fit="${k}" class="${i.fit===k?'on':''}">${k}</button>`).join('')}</div>
+  <textarea class="t-why fitwhy" data-f="fitWhy" rows="1" placeholder="Why does it fit (or not)?">${esc(i.fitWhy)}</textarea>
+  <label class="lbl">Top ${S.plan.top||'N'} shortlist</label>
+  <select class="sel" data-pf="pick"><option value="">Auto — by ROI × fit</option><option value="in" ${i.pick==='in'?'selected':''}>Always include</option><option value="out" ${i.pick==='out'?'selected':''}>Leave out</option></select>
+  <p class="hint">${inPlan(i)?`In the plan as <b>#${seqNo()[i.id]}</b>${starter(i)?' (starter)':''}`:'<b>Later</b> — not in the shortlist'}${i.capital&&i.income?` · ROI ${Math.round(roi(i)*100)}%/yr`:''} · score ${(score(i)*100).toFixed(0)}</p>
   <label class="lbl">Unit / department</label>
   <select class="sel" data-unit>${S.units.map(u=>`<option value="${u.id}" ${i.unit===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}<option value="" ${!i.unit?'selected':''}>— Other —</option><option value="__new">+ New unit…</option></select>
   <label class="lbl">Goal & notes</label>
@@ -194,13 +212,14 @@ sh.addEventListener('input',e=>{if(onCell(e))return;const i=idea(openId),t=e.tar
 sh.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.f==='title'){e.preventDefault();$('.t-why').focus()}
   if(e.key==='Enter'&&e.target.classList.contains('txt')){e.preventDefault();e.target.blur()}});
 sh.addEventListener('change',e=>{const i=idea(openId),t=e.target;if(!i)return;
-  if(t.dataset.pf){if(t.dataset.pf==='after')i.after=t.value;plannedToast(reschedule(),i);keepFocus(rSheet);return}
+  if(t.dataset.pf){if(t.dataset.pf==='after')i.after=t.value;if(t.dataset.pf==='pick')i.pick=t.value;plannedToast(reschedule(),i);keepFocus(rSheet);return}
   if(t.hasAttribute('data-unit')){if(t.value==='__new'){t.value=i.unit;editUnit(null,id=>{i.unit=id;save();rSheet()})}else{i.unit=t.value;save()}return}
   const li=t.closest('li[data-id]');if(!li)return;const it=i[li.dataset.k].find(x=>x.id===li.dataset.id);
   if(t.classList.contains('ck')){it.done=t.checked;if(t.checked&&i.status==='ide')i.status='jalan';const p=prog(i);if(p.n&&p.d===p.n&&t.checked){i.status='selesai';toast('All done — business marked Done 🎉')}save();rSheet()}
   else if(t.classList.contains('dt')){it.date=t.value;save();rSheet()}
   else if(t.classList.contains('txt')&&!t.value.trim()){i[li.dataset.k]=i[li.dataset.k].filter(x=>x!==it);save();rSheet()}});
 sh.addEventListener('click',e=>{const i=idea(openId);if(!i)return;const a=e.target.closest('[data-a]'),s=e.target.closest('[data-s]');
+  const fb=e.target.closest('[data-fit]');if(fb){i.fit=+fb.dataset.fit;plannedToast(reschedule(),i);keepFocus(rSheet);return}
   if(s){i.status=s.dataset.s;reschedule();rSheet();return}if(!a)return;
   if(a.dataset.a==='close')requestClose();
   else if(a.dataset.a==='del'){const li=a.closest('li');i[li.dataset.k]=i[li.dataset.k].filter(x=>x.id!==li.dataset.id);save();rSheet()}
@@ -213,14 +232,14 @@ function keepFocus(fn){setTimeout(()=>{const a=document.activeElement,sel=a&&a.d
 let planOpen=true;
 const mn=n=>n?String(Math.round(n/1e4)/100):'';
 const fromMn=v=>Math.round((parseFloat(String(v).replace(/[^\d.]/g,''))||0)*1e6);
-function planner(){const P=S.plan,seq=ideaSeq(),r=simulate(),at=y=>(r.inc.find(x=>x.y===y)||{}).inc,last=seq.filter(i=>i.status!=='tunda').map(startM).filter(x=>x!=null).sort((a,b)=>b-a)[0];
+function planner(){const P=S.plan,seq=ideaSeq(),r=simulate(),at=y=>(r.inc.find(x=>x.y===y)||{}).inc,last=seq.filter(i=>i.status!=='tunda'&&inPlan(i)).map(startM).filter(x=>x!=null).sort((a,b)=>b-a)[0];
   const set=(k,l,v)=>`<label><span>${l}</span><input data-pp="${k}" value="${v}" inputmode="numeric"></label>`;
   return `<details class="card plan" ${planOpen?'open':''}><summary><div><b>Capital & income planner</b><span>Edit capital, what's already allocated, or monthly income — the order and dates shift automatically.</span></div></summary>
-  <div class="pset">${set('cash','Free cash now, not allocated (Rp)',nf(P.cash))}${set('loan','Loans / partners (%)',P.loan)}${set('ramp','Months to full income',P.ramp)}${set('gap','Months between new businesses',P.gap)}${set('lag','Months after prerequisite',P.lag)}
+  <div class="pset">${set('top','Shortlist size (0 = all)',P.top)}${set('cash','Free cash now, not allocated (Rp)',nf(P.cash))}${set('loan','Loans / partners (%)',P.loan)}${set('ramp','Months to full income',P.ramp)}${set('gap','Months between new businesses',P.gap)}${set('lag','Months after prerequisite',P.lag)}
     <label><span>Fund first</span><select data-pp="prio"><option value="modal" ${P.prio==='modal'?'selected':''}>Smallest capital</option><option value="payback" ${P.prio==='payback'?'selected':''}>Fastest payback</option></select></label></div>
   <div class="pkpi"><div><small>Allocated now</small><b>${rp(S.ideas.reduce((a,i)=>a+(+i.alloc||0),0))||'Rp0'}</b></div><div><small>Monthly income 2030</small><b>${rp(at(2030))||'Rp0'}</b></div><div><small>Monthly income 2040</small><b>${rp(at(2040))||'Rp0'}</b></div><div><small>Last business starts</small><b>${last!=null?blnTh(last):'—'}</b></div>${r.left.length?`<div class="warn"><small>Not funded</small><b>${r.left.length} businesses</b></div>`:''}</div>
-  <div class="ptbl-w"><table class="ptbl"><thead><tr><th>#</th><th>Business</th><th>Capital<small>Rp mn</small></th><th>Allocated<small>Rp mn</small></th><th>Income/mo<small>Rp mn</small></th></tr></thead><tbody>${seq.map((i,n)=>{const t=startM(i);
-    return `<tr class="${pinned(i)?'pin':''} ${i.status==='tunda'?'hold':''}"><td>${n+1}</td><td><button data-open="${i.id}">${esc(i.title||'Untitled')}</button><small>${pinned(i)?'🔒 ':''}${i.status==='tunda'?'On hold':t!=null?blnTh(t):'—'}${starter(i)?' · starter':''}${i.income&&i.capital?` · payback ${Math.ceil(payback(i))} mo`:''}</small></td>
+  <div class="ptbl-w"><table class="ptbl"><thead><tr><th>#</th><th>Business</th><th>Capital<small>Rp mn</small></th><th>Allocated<small>Rp mn</small></th><th>Income/mo<small>Rp mn</small></th></tr></thead><tbody>${seq.map((i,n)=>{const t=startM(i),lp=inPlan(i),div=!lp&&n>0&&inPlan(seq[n-1])?`<tr class="pdiv"><td colspan="5">Later — not in the top ${P.top} (lower ROI × ecosystem fit)</td></tr>`:'';
+    return div+`<tr class="${pinned(i)?'pin':''} ${i.status==='tunda'||!lp?'hold':''}"><td>${lp?n+1:'–'}</td><td><button data-open="${i.id}">${esc(i.title||'Untitled')}</button><small>${pinned(i)?'🔒 ':''}${i.status==='tunda'?'On hold':!lp?'Later':t!=null?blnTh(t):'—'}${starter(i)?' · starter':''}${i.income&&i.capital?` · ROI ${Math.round(roi(i)*100)}%`:''} · fit ${i.fit}/5</small></td>
     <td><input data-pf="capital" data-mn data-pid="${i.id}" value="${mn(i.capital)}" inputmode="decimal" placeholder="0" aria-label="Capital"></td><td><input data-pf="alloc" data-mn data-pid="${i.id}" value="${mn(i.alloc)}" inputmode="decimal" placeholder="0" aria-label="Allocated now"></td><td><input data-pf="income" data-mn data-pid="${i.id}" value="${mn(i.income)}" inputmode="decimal" placeholder="0" aria-label="Monthly income"></td></tr>`}).join('')}</tbody></table></div>
   <p class="hint">Rule: starter businesses (capital already allocated, e.g. kopiBRU, JURAGAN, Kavling) go first — fully allocated ones start right away. The next businesses go strictly from smallest capital up: each month, business income is added to free cash, and the next business starts when cash covers its unallocated capital (minus the loan/partner share). Running businesses (🔒) keep their dates.</p></details>`}
 
@@ -228,7 +247,7 @@ function planner(){const P=S.plan,seq=ideaSeq(),r=simulate(),at=y=>(r.inc.find(x
 const YK=[['omzet','Revenue','Rp'],['laba','Net profit','Rp'],['aset','Total assets','Rp'],['emp','Employees','people']];
 const nf=n=>n||n===0?(+n).toLocaleString('en-US'):'';
 const fmtDM=d=>new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
-function yearsList(){const ys=new Set(Object.keys(S.years));S.ideas.forEach(i=>i.ms.forEach(m=>m.date&&ys.add(m.date.slice(0,4))));return[...ys].sort()}
+function yearsList(){const ys=new Set(Object.keys(S.years));S.ideas.filter(inPlan).forEach(i=>i.ms.forEach(m=>m.date&&ys.add(m.date.slice(0,4))));return[...ys].sort()}
 const Y=y=>S.years[y]=S.years[y]||{t:{},r:{}};
 function bars(yrs,k,short){const W=720,H=170,pl=6,pr=6,pt=22,pb=22,n=yrs.length,bw=(W-pl-pr)/n,v=yrs.map(y=>[+((S.years[y]||{}).t||{})[k]||0,+((S.years[y]||{}).r||{})[k]||0]);
   const mx=Math.max(1,...v.flat()),h=x=>x/mx*(H-pt-pb),cy=today().slice(0,4);
@@ -240,28 +259,48 @@ const shortRp=n=>n>=1e12?(Math.round(n/1e11)/10).toLocaleString('en-US')+' tn':n
 /* ---------- flywheel ---------- */
 let fwStep=0,fwTimer=null,fwPaused=false;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function fwData(){return ideaSeq().map(i=>({i,yr:startOf(i).slice(0,4)}))}
-function flywheel(){const D=fwData(),n=D.length;if(n<2)return'';const C=300,R=228,ang=k=>-Math.PI/2+k*2*Math.PI/n,gap=Math.min(.07,Math.PI/n*.6);
-  const arc=k=>{const a1=ang(k)+gap,a2=ang(k+1)-gap;return`M${C+R*Math.cos(a1)} ${C+R*Math.sin(a1)} A${R} ${R} 0 0 1 ${C+R*Math.cos(a2)} ${C+R*Math.sin(a2)}`};
-  let g=`<svg viewBox="0 0 600 600" class="fw-svg" role="img" aria-label="Business flywheel"><defs><radialGradient id="fwCoin"><stop offset="0" stop-color="#ffe58a"/><stop offset="1" stop-color="#e0a100"/></radialGradient></defs>
-    <circle cx="${C}" cy="${C}" r="${R+30}" class="fw-ring"/><circle cx="${C}" cy="${C}" r="${R-30}" class="fw-ring in"/>`;
-  D.forEach((d,k)=>{g+=`<path id="fwA${k}" d="${arc(k)}" class="fw-arc" data-k="${k}"/>`});
-  if(!reduceMotion)D.forEach((d,k)=>{g+=`<circle r="5" fill="url(#fwCoin)" stroke="#b98500" stroke-width=".8"><animateMotion dur="1.3s" begin="${(k*0.07).toFixed(2)}s" repeatCount="indefinite"><mpath href="#fwA${k}"/></animateMotion></circle>`});
-  D.forEach((d,k)=>{const a=ang(k),x=C+R*Math.cos(a),y=C+R*Math.sin(a);
-    g+=`<g class="fw-node" data-k="${k}" tabindex="0" role="button" aria-label="${esc(d.i.title)}"><title>${k+1}. ${esc(d.i.title)}</title><circle cx="${x}" cy="${y}" r="15"/><text x="${x}" y="${y+4.5}" text-anchor="middle" class="fw-num">${k+1}</text></g>`});
-  g+=`<foreignObject x="${C-165}" y="${C-140}" width="330" height="280"><div xmlns="http://www.w3.org/1999/xhtml" class="fw-center" id="fwCenter"></div></foreignObject></svg>`;
-  return `<div class="card fw"><div class="ch-h"><b>Flywheel: each business's profit funds the next one</b><button class="fw-play" id="fwPlay">${fwPaused?'▶ Play':'❚❚ Pause'}</button></div>${g}
-    <ol class="fw-list" id="fwList">${D.map((d,k)=>`<li><button data-fw="${k}" title="${esc(d.i.title)}"><i>${k+1}</i>${esc(d.i.title.length>28?d.i.title.slice(0,26)+'…':d.i.title)}</button></li>`).join('')}</ol></div>`}
-function fwShow(k){const D=fwData(),n=D.length;if(!n||!$('#fwCenter'))return;k=(k+n)%n;fwStep=k;const d=D[k],nx=D[(k+1)%n],pv=D[(k-1+n)%n];
-  document.querySelectorAll('.fw-node').forEach(e=>e.classList.toggle('on',+e.dataset.k===k));
-  document.querySelectorAll('.fw-arc').forEach(e=>e.classList.toggle('on',+e.dataset.k===k||+e.dataset.k===(k-1+n)%n));
-  document.querySelectorAll('.fw-list button').forEach(e=>e.classList.toggle('on',+e.dataset.fw===k));
+const unlocked=i=>starter(i)||pinned(i)||(startOf(i)&&startOf(i)<=today());
+function fwData(){const L=ideaSeq().filter(inPlan);let nx=false;
+  return L.map(i=>{let st=unlocked(i)?'on':'lock';if(st==='lock'&&!nx){st='next';nx=true}return{i,st,yr:startOf(i).slice(0,4)}})}
+function flywheel(){const D=fwData(),n=D.length;if(n<2)return'';const C=300,R=212,ang=k=>-Math.PI/2+k*2*Math.PI/n,pt=(a,r=R)=>[C+r*Math.cos(a),C+r*Math.sin(a)];
+  const arcP=(a1,a2)=>{const[x1,y1]=pt(a1),[x2,y2]=pt(a2);return`M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 ${a2-a1>Math.PI?1:0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`};
+  const u=D.filter(d=>d.st==='on').length,nk=D.findIndex(d=>d.st==='next'),all=u===n,nr=n>24?13:n>14?17:20;
+  let g=`<svg viewBox="0 0 600 600" class="fw-svg" role="img" aria-label="Business flywheel"><defs>
+    <radialGradient id="fwCoin"><stop offset="0" stop-color="#fff2b8"/><stop offset=".6" stop-color="#f5c542"/><stop offset="1" stop-color="#d99a00"/></radialGradient>
+    <linearGradient id="fwOn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f9a7f"/><stop offset="1" stop-color="#17594a"/></linearGradient>
+    <linearGradient id="fwProgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#58b89b"/><stop offset="1" stop-color="#1f6f5c"/></linearGradient>
+    <filter id="fwSh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#1f3d35" flood-opacity=".22"/></filter>
+    <symbol id="fwLock" viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="10.5" width="15" height="11" rx="2.5" fill="currentColor"/></symbol></defs>
+    <circle cx="${C}" cy="${C}" r="${R+44}" class="fw-ring"/><circle cx="${C}" cy="${C}" r="${R}" class="fw-track"/>`;
+  if(all)g+=`<circle id="fwProg" cx="${C}" cy="${C}" r="${R}" class="fw-prog"/>`;
+  else if(u>1)g+=`<path id="fwProg" d="${arcP(ang(0),ang(u-1))}" class="fw-prog"/>`;
+  if(nk>0)g+=`<path id="fwNext" d="${arcP(ang(nk-1),ang(nk))}" class="fw-nextarc"/>`;
+  if(!reduceMotion){const pathId=all||u>1?'fwProg':null,cn=Math.min(10,Math.max(3,u*2)),dur=all?8:Math.max(2.4,u*.9);
+    if(pathId)for(let k=0;k<cn;k++)g+=`<circle r="6" fill="url(#fwCoin)" stroke="#c48a00" stroke-width=".8" class="fw-coin"><animateMotion dur="${dur}s" begin="${(-k*dur/cn).toFixed(2)}s" repeatCount="indefinite"><mpath href="#${pathId}"/></animateMotion></circle>`;
+    if(nk>0)g+=`<circle r="5" fill="url(#fwCoin)" stroke="#c48a00" stroke-width=".8"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#fwNext"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" dur="1.6s" repeatCount="indefinite"/></circle>`}
+  D.forEach((d,k)=>{const[x,y]=pt(ang(k)),[lx,ly]=pt(ang(k),R+nr+16);
+    g+=`<g class="fw-node ${d.st}" data-k="${k}" tabindex="0" role="button" aria-label="${k+1}. ${esc(d.i.title)} — ${d.st==='on'?'unlocked':d.st==='next'?'next to unlock':'locked'}"><title>${k+1}. ${esc(d.i.title)}</title>
+      ${d.st==='next'?`<circle cx="${x}" cy="${y}" r="${nr}" class="fw-halo"/>`:''}<circle cx="${x}" cy="${y}" r="${nr}" class="fw-dot" ${d.st==='on'?'filter="url(#fwSh)"':''}/>
+      ${d.st==='lock'?`<use href="#fwLock" x="${x-nr*.45}" y="${y-nr*.5}" width="${nr*.9}" height="${nr*.9}" class="fw-lk"/>`:`<text x="${x}" y="${y+nr*.3}" text-anchor="middle" class="fw-num" style="font-size:${nr*.82}px">${k+1}</text>`}
+      ${d.st==='lock'?`<text x="${lx}" y="${ly+4}" text-anchor="middle" class="fw-out">${k+1}</text>`:''}</g>`});
+  g+=`<foreignObject x="${C-150}" y="${C-135}" width="300" height="270"><div xmlns="http://www.w3.org/1999/xhtml" class="fw-center" id="fwCenter"></div></foreignObject></svg>`;
+  const nd=D[nk];
+  return `<div class="card fw"><div class="fw-head"><div><b>Flywheel</b><span>${u} of ${n} unlocked${nd?` · next: <b>${esc(nd.i.title.length>32?nd.i.title.slice(0,30)+'…':nd.i.title)}</b>${startOf(nd.i)?' in '+blnTh(startM(nd.i)):''}`:' · all running'}</span></div><button class="fw-play" id="fwPlay">${fwPaused?'▶ Play':'❚❚ Pause'}</button></div>${g}
+    <div class="fw-legend"><span><i class="on"></i>Unlocked — running & funding the next</span><span><i class="next"></i>Next to unlock</span><span><i class="lock"></i>Locked until its capital is reached</span></div>
+    <ol class="fw-list" id="fwList">${D.map((d,k)=>`<li><button data-fw="${k}" class="${d.st}" title="${esc(d.i.title)}"><i>${d.st==='lock'?'🔒':k+1}</i>${esc(d.i.title.length>28?d.i.title.slice(0,26)+'…':d.i.title)}</button></li>`).join('')}</ol></div>`}
+function fwShow(k){const D=fwData(),n=D.length;if(!n||!$('#fwCenter'))return;k=(k+n)%n;fwStep=k;const d=D[k],i=d.i,nx=D[(k+1)%n],t=startM(i);
+  document.querySelectorAll('.fw-node').forEach(e=>e.classList.toggle('sel',+e.dataset.k===k));
+  document.querySelectorAll('.fw-list button').forEach(e=>e.classList.toggle('sel',+e.dataset.fw===k));
   const L=$('#fwList'),B=L&&L.querySelector(`[data-fw="${k}"]`);if(B)L.scrollTo({left:B.parentNode.offsetLeft-L.clientWidth/2+B.offsetWidth/2,behavior:'smooth'});
-  const fund=k===0?'Funded from existing starting capital':`Funded by profit from <b>#${k}</b> ${esc(pv.i.title)} & earlier`;
-  const out=k===n-1?`Cash flow & fees spin the wheel again from <b>#1</b>`:`Its profit helps fund <b>#${k+2}</b> ${esc(nx.i.title)}${nx.i.capital?' ('+rp(nx.i.capital)+')':''}`;
-  $('#fwCenter').innerHTML=`<small>#${k+1} of ${n}${d.yr?' · starts '+d.yr:''}${d.i.unit?' · '+esc(uname(d.i.unit)):''}</small><h3 data-open="${d.i.id}">${esc(d.i.title)}</h3><em>${d.i.capital?'Capital '+rp(d.i.capital):'Capital not set'}${d.i.income?' · '+rp(d.i.income)+'/mo':''}</em><p>${fund}</p><p class="out">→ ${out}</p>`}
+  const need=own(i),when=t!=null?blnTh(t):'—';
+  const tag=d.st==='on'?(starter(i)?'<span class="fw-tag on">Starter · unlocked</span>':'<span class="fw-tag on">Unlocked</span>'):d.st==='next'?'<span class="fw-tag next">Next unlock</span>':'<span class="fw-tag lock">🔒 Locked</span>';
+  const line=d.st==='on'?(k===n-1?'Its profit spins the wheel again from <b>#1</b>':`Its profit helps unlock <b>#${k+2}</b> ${esc(nx.i.title.length>40?nx.i.title.slice(0,38)+'…':nx.i.title)}`)
+    :`Unlocks <b>${when}</b> — when profit from #1–#${k} builds free cash of <b>${rp(need)||'Rp0'}</b>${S.plan.loan?` (+${S.plan.loan}% loans/partners)`:''}`;
+  $('#fwCenter').innerHTML=`${tag}<small>#${k+1} of ${n}${i.unit?' · '+esc(uname(i.unit)):''}</small><h3 data-open="${i.id}">${esc(i.title)}</h3>
+    <em>${i.capital?'Capital '+rp(i.capital):'Capital not set'}${i.income?' · '+rp(i.income)+'/mo':''}${i.capital&&i.income?' · ROI '+Math.round(roi(i)*100)+'%':''}</em>
+    <p class="${d.st==='on'?'out':''}">${line}</p><p class="fitl">Ecosystem fit ${fitDots(i.fit)}</p>`}
 function fwStart(){clearInterval(fwTimer);fwShow(fwStep);if(!fwPaused&&!reduceMotion)fwTimer=setInterval(()=>{if(!$('#fwCenter')||view!=='ms'){clearInterval(fwTimer);return}fwShow(fwStep+1)},2600)}
-function rMs(){const yrs=yearsList(),all=S.ideas.flatMap(i=>i.ms.map(m=>({m,i}))),cy=today().slice(0,4);
+function rMs(){const yrs=yearsList(),all=S.ideas.filter(inPlan).flatMap(i=>i.ms.map(m=>({m,i}))),cy=today().slice(0,4);
   $('#msSub').textContent=yrs.length?`${yrs[0]} → ${yrs[yrs.length-1]} · ${all.filter(x=>x.m.done).length}/${all.length} milestones hit`:'Fill in yearly targets & milestone dates to see your roadmap.';
   const first={};S.ideas.forEach(i=>i.ms.forEach(m=>{if(m.date){const k=i.unit||'';if(!first[k]||m.date<first[k])first[k]=m.date}}));
   const nodate=all.filter(x=>!x.m.date);
@@ -270,7 +309,7 @@ function rMs(){const yrs=yearsList(),all=S.ideas.flatMap(i=>i.ms.map(m=>({m,i}))
     <div class="card"><div class="ch-h"><b>Employees</b><span>people</span></div>${bars(yrs,'emp',nf)}</div></div>
     <div class="chips ynav">${yrs.map(y=>`<a class="chip ${y===cy?'on':''}" href="#y${y}">${y}</a>`).join('')}</div>`:'')
   +yrs.map((y,n)=>{const yd=Y(y),list=all.filter(x=>x.m.date&&x.m.date.slice(0,4)===y).sort((a,b)=>a.m.date.localeCompare(b.m.date)),dn=list.filter(x=>x.m.done).length;
-    const starts=ideaSeq().filter(i=>startOf(i).slice(0,4)===y),need=starts.reduce((a,i)=>a+(+i.capital||0),0),no=seqNo();
+    const starts=ideaSeq().filter(i=>inPlan(i)&&startOf(i).slice(0,4)===y),need=starts.reduce((a,i)=>a+(+i.capital||0),0),no=seqNo();
     return `<section class="yr ${y===cy?'now':''} ${y<cy?'past':''}" id="y${y}"><div class="yr-h"><h2>${y}</h2><span>${y===cy?'This year · ':''}${list.length?dn+'/'+list.length+' milestones':'Vision'}</span></div>
     ${starts.length?`<div class="yr-start"><span>New businesses${need?` · capital needed <b>${rp(need)}</b>`:''}</span>${starts.map(i=>`<button data-open="${i.id}"><i>#${no[i.id]}</i>${esc(i.title)}${i.capital?`<small>${rp(i.capital)}</small>`:''}</button>`).join('')}</div>`:''}
     <table class="ytbl"><thead><tr><th></th><th>Target</th><th>Actual</th></tr></thead><tbody>${YK.map(([k,l,u])=>{const t=yd.t[k],r=yd.r[k],pc=t&&r?Math.round(r/t*100):null;

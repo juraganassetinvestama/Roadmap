@@ -9,6 +9,14 @@ Starting data comes from the **Roadmap** sheet in `Roadmap.xlsx`: 39 businesses 
 - **Roadmap**: flywheel (each business's profit funds the next), the **capital & income planner**, and a year-by-year timeline 2027 → 2050 with targets vs actuals.
 - **BMC**: one business = one Business Model Canvas, as a table.
 
+## Shortlist (top 20)
+Every business has an **ecosystem fit** score (1–5): how much it reuses what the group already has (kopiBRU outlets, the JURAGAN app & audience, Kavling/property, myKASIR).
+The shortlist = starter businesses + the best **ROI × fit** (fit ≥ 3 first). Only the shortlist is planned in the flywheel and timeline; the rest is parked under **Later**.
+Change the size in the planner (0 = plan everything), or force a business in/out from its details.
+
+## Flywheel
+Unlocked businesses (starters, running, or past their start date) are green and pass coins to the next one; the next business to unlock pulses amber; the rest are locked 🔒 until free cash covers their capital.
+
 ## Capital & income planner
 Edit a business's capital, the amount **allocated now**, or monthly net income (in the planner table or in its details) and the order and dates update on their own.
 Starter businesses (capital already allocated: kopiBRU, JURAGAN, Kavling) come first; the next businesses go strictly from the smallest capital up.
