@@ -23,13 +23,13 @@ Put a business in a path and pick its stage from its details; edit or add paths 
 
 ## Flywheel
 Each business's profit builds the cash that unlocks the next: unlocked stages are green, the next one has a gold ring, the rest are locked 🔒.
-**Financial position now** above the wheel is calculated from every business's capital, allocation, net income and status (a business set to **Running** counts its full net income now): stages running, capital in & allocated, income per month, free cash, and how far the cash is towards the next unlock.
+**Financial position now** above the wheel is calculated from every business's capital, allocation, net income and status (a business set to **Running** counts its full net income now): stages running, capital in & allocated, **cash flow** per month, **Free cash** (an input: type the cash you have now) and how far it is towards the next unlock.
 Each node's coloured ring = its growth path. **Tour** cycles the centre through the businesses; tap any node for its details.
 
 ## Capital & income planner
 Edit a business's capital, the amount **allocated now**, or monthly net income (in the planner table or in its details) and the order and dates update on their own.
 Starter businesses (capital already allocated: kopiBRU, JURAGAN, Kavling) come first; the next businesses go strictly from the smallest capital up.
-Each month, the net income of running businesses is saved; the next business in line **unlocks when the income saved is more than its capital** (minus what is already allocated). A business with 0 capital unlocks right away.
+Cash starts with your **Free cash** (entered in the flywheel: the cash you have now), then each month the cash flow (net income) of running businesses is added; the next business in line **unlocks when that cash covers its capital** (minus what is already allocated). Changing Free cash re-plans the dates. A business with 0 capital unlocks right away.
 Settings: shortlist size (default 25), months to full income, months between new businesses, months after a prerequisite, and whether to fund the smallest capital or the fastest payback first.
 **Running** or **Done** businesses keep their dates; **On hold** ones are skipped.
 

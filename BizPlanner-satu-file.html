@@ -222,6 +222,7 @@ select.chip.usel{appearance:auto;padding-right:8px;color:var(--ink);font:inherit
 .fw-pd{pointer-events:none}
 .fw-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 2px}.fw-pos{grid-column:1/-1;display:flex;align-items:center;background:none!important;padding:0 2px!important}.fw-stats .fw-pos>b{flex:1;font-size:14px;letter-spacing:0}.fw-stats em{display:block;font-style:normal;font-size:11.5px;color:var(--mut);margin-top:1px}.fw-need{grid-column:1/-1}
 .fw-stats>div{background:#f7f6f2;border-radius:12px;padding:8px 10px;min-width:0}
+.fw-fc b{display:flex;align-items:baseline;gap:3px}.fw-fc b span{font-size:12px;font-weight:500;color:var(--mut)}.fw-fc input{width:100%;min-width:0;font:inherit;font-size:19px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;border:0;border-bottom:1.5px dashed var(--acc);background:transparent;padding:0;color:var(--ink);outline:0}.fw-fc input:focus{border-bottom-style:solid}
 .fw-stats small{display:block;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fw-stats small b{color:var(--ink)}
 .fw-stats>div>b{font-size:19px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.fw-stats b i{font-style:normal;font-size:12px;font-weight:500;color:var(--mut)}
 .fw-need{background:#fdf6e3!important}.fw-need .bar{display:block;height:7px;border-radius:9px;background:#f1e3bb;margin:5px 0 3px;overflow:hidden}.fw-need .bar i{display:block;height:100%;background:linear-gradient(90deg,#f5c542,#d99a00);border-radius:9px;transition:width .15s}
@@ -643,13 +644,13 @@ const payback=i=>+i.income?(+i.capital||0)/+i.income:Infinity;
 const startM=i=>{const s=startOf(i)||i.start||'';return s?mIdx(s.slice(0,7)):null};
 const live=i=>i.status==='jalan'||i.status==='selesai';
 const incAt=(i,t,st)=>live(i)?(+i.income||0):st==null||t<st?0:(+i.income||0)*Math.min(1,(t-st+1)/Math.max(1,+S.plan.ramp||1));
-function simulate(){const P=S.plan,f=mIdx(P.from),st={},inc=[],ser=[];let last=-1e9;let cash=0;// cash = income saved, the only source that unlocks
+function simulate(){const P=S.plan,f=mIdx(P.from),st={},inc=[],ser=[];let last=-1e9;let cash=0;const fc0=Math.max(f,mIdx(today().slice(0,7)));// cash = free cash (entered, available now) + cash flow saved after; the only source that unlocks
   S.ideas.forEach(i=>{if(pinned(i)||i.status==='tunda'){const t=startM(i);if(t!=null){st[i.id]=t;if(i.status!=='tunda'&&!live(i)&&t>=f)last=Math.max(last,t)}}});
   const pr=P.prio==='payback'?(a,b)=>payback(a)-payback(b):(a,b)=>(+a.capital||0)-(+b.capital||0);
   const pend=S.ideas.filter(i=>!pinned(i)&&i.status!=='tunda'&&inPlan(i)).sort((a,b)=>(starter(b)-starter(a))||(funded(b)-funded(a))||pr(a,b)||(a.created||0)-(b.created||0));
   const ok=(i,t)=>prereqs(i).every(d=>d.status==='tunda'||!(inPlan(d)||pinned(d))||(st[d.id]!=null&&!pend.includes(d)&&t>=st[d.id]+(+P.lag||0)));
   const run=S.ideas.filter(i=>i.status!=='tunda'&&(inPlan(i)||pinned(i)));
-  for(let t=f;t<f+12*60;t++){cash+=run.reduce((a,i)=>a+incAt(i,t,st[i.id]),0);
+  for(let t=f;t<f+12*60;t++){if(t===fc0)cash+=+P.freeCash||0;cash+=run.reduce((a,i)=>a+incAt(i,t,st[i.id]),0);
     run.forEach(i=>{if(pinned(i)&&!live(i)&&st[i.id]===t&&t>f)cash-=own(i)});
     while(pend.length){const c=pend.find(i=>ok(i,t)&&own(i)===0&&funded(i))||pend.find(i=>ok(i,t)),go=c&&own(c)===0&&funded(c);if(!c||(!go&&t<last+(+P.gap||0))||cash<own(c))break;
       cash-=own(c);st[c.id]=t;if(!go)last=t;pend.splice(pend.indexOf(c),1)}
@@ -868,18 +869,19 @@ const fwTime=()=>nowM();
 function fwData(T){T=T??fwTime();const L=ideaSeq().filter(inPlan),now=T===nowM();
   const D=L.map(i=>{const s=startM(i);const on=starter(i)||(s!=null&&s<=T)||(now&&unlocked(i));return{i,st:on?'on':'lock',yr:startOf(i).slice(0,4)}});
   const nx=D.filter(d=>d.st==='lock').sort((a,b)=>(startM(a.i)??1e9)-(startM(b.i)??1e9))[0];if(nx)nx.st='next';return D}
-function fwAt(T){if(!fwSim)fwSim=simulate();const f=mIdx(S.plan.from),r=fwSim.ser.find(x=>x.t===T);return r||(T<f?{t:T,cash:0,inc:S.ideas.filter(live).reduce((a,i)=>a+(+i.income||0),0)}:fwSim.ser[fwSim.ser.length-1]||{t:T,cash:0,inc:0})}
+function fwAt(T){if(!fwSim)fwSim=simulate();const f=mIdx(S.plan.from),r=fwSim.ser.find(x=>x.t===T);return r||(T<f?{t:T,cash:+S.plan.freeCash||0,inc:S.ideas.filter(live).reduce((a,i)=>a+(+i.income||0),0)}:fwSim.ser[fwSim.ser.length-1]||{t:T,cash:0,inc:0})}
+document.addEventListener('change',e=>{const x=e.target.closest('[data-freecash]');if(!x)return;S.plan.freeCash=+String(x.value).replace(/\D/g,'')||0;fwSim=null;plannedToast(reschedule());render()});
 function fwStats(){const T=fwTime(),D=fwData(T),a=fwAt(T),u=D.filter(d=>d.st==='on').length,nd=D.find(d=>d.st==='next');
-  const need=nd?own(nd.i):0,pc=nd?(need?Math.min(100,Math.round(a.cash/need*100)):100):100;
+  const fc=+S.plan.freeCash||0,need=nd?own(nd.i):0,pc=nd?(need?Math.min(100,Math.round(fc/need*100)):100):100;
   const ring=$('#fwNR');if(ring)ring.setAttribute('stroke-dasharray',`${pc} 100`);
   const el=$('#fwStats');if(!el)return;
   const L=D.map(d=>d.i),on=D.filter(d=>d.st==='on').map(d=>d.i),capIn=on.reduce((s,i)=>s+(+i.capital||0),0),alloc=S.ideas.reduce((s,i)=>s+(+i.alloc||0),0),runRate=on.reduce((s,i)=>s+(+i.income||0),0);
   el.innerHTML=`<div class="fw-pos"><b>Financial position now · ${blnTh(T)}</b><button class="lnk" data-goplan>Edit numbers →</button></div>
    <div><small>Running</small><b>${u}<i>/${D.length}</i></b><em>stages unlocked</em></div>
    <div><small>Capital in</small><b>${shortRp(capIn)||'0'}</b><em>allocated ${shortRp(alloc)||'0'}</em></div>
-   <div><small>Income</small><b>${a.inc?shortRp(a.inc):'0'}<i>/mo</i></b><em>${T<=nowM()?`${S.ideas.filter(live).length} running now · `:''}${shortRp(runRate)||'0'}/mo when ramped</em></div>
-   <div><small>Income saved</small><b>${shortRp(Math.max(0,a.cash))||'0'}</b><em>pays for the next unlock</em></div>
-   <div class="fw-need">${nd?`<small>Next: <b>${esc(nd.i.title.length>40?nd.i.title.slice(0,38)+'…':nd.i.title)}</b></small><span class="bar"><i style="width:${pc}%"></i></span><em>${need?`income ${shortRp(Math.min(a.cash,need))||'0'} of ${shortRp(need)} capital · ${pc}%${pc>=100?' — unlocked by income':''}`:'no capital needed'}${startM(nd.i)!=null?' · unlocks '+blnTh(startM(nd.i)):''}</em>`:'<small>Every stage in the shortlist is unlocked 🎉</small>'}</div>`}
+   <div><small>Cash flow</small><b>${a.inc?shortRp(a.inc):'0'}<i>/mo</i></b><em>${T<=nowM()?`${S.ideas.filter(live).length} running now · `:''}${shortRp(runRate)||'0'}/mo when ramped</em></div>
+   <div class="fw-fc"><label for="fwFC"><small>Free cash</small></label><b><span>Rp</span><input id="fwFC" data-freecash value="${nf(fc)}" inputmode="numeric" placeholder="0" aria-label="Free cash now (Rp)"></b><em>your cash now · pays for the next unlock</em></div>
+   <div class="fw-need">${nd?`<small>Next: <b>${esc(nd.i.title.length>40?nd.i.title.slice(0,38)+'…':nd.i.title)}</b></small><span class="bar"><i style="width:${pc}%"></i></span><em>${need?`free cash ${shortRp(Math.min(fc,need))||'0'} of ${shortRp(need)} capital · ${pc}%${pc>=100?' — enough to unlock':''}`:'no capital needed'}${startM(nd.i)!=null?' · unlocks '+blnTh(startM(nd.i)):''}</em>`:'<small>Every stage in the shortlist is unlocked 🎉</small>'}</div>`}
 function flywheel(){fwSim=simulate();const D=fwData(),n=D.length;if(n<2)return'';const C=300,R=212,ang=k=>-Math.PI/2+k*2*Math.PI/n,pt=(a,r=R)=>[C+r*Math.cos(a),C+r*Math.sin(a)];
   const arcP=(a1,a2)=>{const[x1,y1]=pt(a1),[x2,y2]=pt(a2);return`M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 ${a2-a1>Math.PI?1:0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`};
   const u=D.filter(d=>d.st==='on').length,u0=(D.findIndex(d=>d.st!=='on')+1||n+1)-1,nk=D.findIndex(d=>d.st==='next'),all=u===n,nr=n>24?13:n>14?17:20;
@@ -915,7 +917,7 @@ function fwShow(k){const D=fwData(),n=D.length;if(!n||!$('#fwCenter'))return;k=(
   const need=own(i),when=t!=null?blnTh(t):'—';
   const tag=d.st==='on'?(starter(i)?'<span class="fw-tag on">Starter · unlocked</span>':'<span class="fw-tag on">Unlocked</span>'):d.st==='next'?'<span class="fw-tag next">Next unlock</span>':'<span class="fw-tag lock">🔒 Locked</span>';
   const line=d.st==='on'?(k===n-1?'Its profit spins the wheel again from <b>#1</b>':`Its profit helps unlock <b>#${k+2}</b> ${esc(nx.i.title.length>40?nx.i.title.slice(0,38)+'…':nx.i.title)}`)
-    :`Unlocks <b>${when}</b> — when income from #1–#${k} adds up to more than its capital (<b>${rp(need)||'Rp0'}</b>)`;
+    :`Unlocks <b>${when}</b> — when free cash${k?` + cash flow from #1–#${k}`:''} covers its capital (<b>${rp(need)||'Rp0'}</b>)`;
   $('#fwCenter').innerHTML=`${tag}<small>#${k+1} of ${n}${i.unit?' · '+esc(uname(i.unit)):''}</small><h3 data-open="${i.id}">${esc(i.title)}</h3>
     <em>${i.capital?'Capital '+rp(i.capital):'No capital needed'}${i.income?' · '+rp(i.income)+'/mo':''}${i.income?' · ROI '+Math.round(roi(i)*100)+'%':''}</em>
     <p class="${d.st==='on'?'out':''}">${line}</p>${(()=>{const po=pathOf(i);return po?`<p class="pathl"><i style="background:${po.p.color}"></i>${esc(po.p.name)} path · stage ${po.k+1} of ${po.p.stages.length}${po.p.goal?' → '+esc(po.p.goal):''}</p>`:''})()}<p class="fitl">Ecosystem fit ${fitDots(i.fit)}</p>`}
