@@ -106,11 +106,12 @@ function rSheet(){const i=idea(openId);if(!i)return;const sp=i.steps.filter(s=>s
     <div class="box"><ul class="chk">${sortMs(i.ms).map(m=>`<li data-k="ms" data-id="${m.id}" class="${m.done?'done':''} ${late(m)?'late':''}"><input type="checkbox" class="ck round" ${m.done?'checked':''} aria-label="Tercapai"><textarea class="txt" rows="1">${esc(m.t)}</textarea><input type="date" class="dt" value="${m.date||''}" aria-label="Tanggal target"><button class="x" data-a="del" aria-label="Hapus">×</button></li>`).join('')}</ul>
     <form class="add" data-k="ms"><span class="plus">+</span><input name="t" placeholder="Milestone baru" autocomplete="off"><input type="date" name="date" aria-label="Tanggal target"><button class="go">Tambah</button></form></div></div>
   <div class="sec"><div class="sec-h"><h4>Business Model Canvas</h4><span>${bmcFill(i.id)} dari 9 blok terisi</span></div>
-    <button class="box cvbtn" data-a="canvas"><span class="mini">${BMC.map(([k])=>`<i class="${(S.bmc[i.id][k]||[]).length?'on':''}"></i>`).join('')}</span><span>${bmcFill(i.id)?'Lihat & ubah canvas':'Isi canvas untuk ide ini'}</span><b>→</b></button></div>
+    ${bmcTable(i.id,true)}</div>
   <button class="del-idea" data-a="delidea">Hapus ide ini</button>`;
   document.querySelectorAll('#sheet textarea').forEach(grow)}
+
 const sh=$('#sheet');
-sh.addEventListener('input',e=>{const i=idea(openId),t=e.target;if(!i)return;
+sh.addEventListener('input',e=>{if(onCell(e))return;const i=idea(openId),t=e.target;if(!i)return;
   if(t.dataset.f){i[t.dataset.f]=t.dataset.f==='title'?t.value.replace(/\n/g,''):t.value;if(t.tagName==='TEXTAREA')grow(t);save();return}
   const li=t.closest('li[data-id]');if(li&&t.classList.contains('txt')){i[li.dataset.k].find(x=>x.id===li.dataset.id).t=t.value.replace(/\n/g,' ');grow(t);save()}});
 sh.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.f==='title'){e.preventDefault();$('.t-why').focus()}
@@ -124,7 +125,6 @@ sh.addEventListener('change',e=>{const i=idea(openId),t=e.target;if(!i)return;
 sh.addEventListener('click',e=>{const i=idea(openId);if(!i)return;const a=e.target.closest('[data-a]'),s=e.target.closest('[data-s]');
   if(s){i.status=s.dataset.s;save();rSheet();return}if(!a)return;
   if(a.dataset.a==='close')requestClose();
-  else if(a.dataset.a==='canvas'){bmcIdea=i.id;requestClose();setTimeout(()=>document.querySelector('#nav [data-v=bmc]').click(),30)}
   else if(a.dataset.a==='del'){const li=a.closest('li');i[li.dataset.k]=i[li.dataset.k].filter(x=>x.id!==li.dataset.id);save();rSheet()}
   else if(a.dataset.a==='delidea'&&confirm('Hapus ide "'+(i.title||'tanpa judul')+'" beserta semua langkah & milestone-nya?')){S.ideas=S.ideas.filter(x=>x!==i);delete S.bmc[i.id];save();requestClose()}});
 sh.addEventListener('submit',e=>{e.preventDefault();const i=idea(openId),f=e.target,k=f.dataset.k,t=f.t.value.trim();if(!t){f.t.focus();return}
@@ -148,20 +148,28 @@ $('#msBody').onclick=e=>{const o=e.target.closest('[data-open]');if(o)openIdea(o
 $('#msBody').onchange=e=>{const li=e.target.closest('li[data-id]');if(!li)return;const i=idea(li.dataset.i),m=i.ms.find(x=>x.id===li.dataset.id);m.done=e.target.checked;if(m.done&&i.status==='ide')i.status='jalan';save();if(m.done)toast('Milestone tercapai ✓');setTimeout(rMs,250)};
 
 /* ---------- canvas ---------- */
+const narrow=matchMedia('(max-width:720px)');
+const cellTa=(id,k)=>`<textarea class="cell" data-i="${id}" data-k="${k}" rows="2" placeholder="Satu poin per baris">${esc(((S.bmc[id]||{})[k]||[]).map(x=>x.t).join('\n'))}</textarea>`;
+function bmcTable(id,compact){const B=Object.fromEntries(BMC.map(([k,t,h],n)=>[k,{t,h,n:n+1}]));
+  const head=k=>`<div class="ch"><i>${B[k].n}</i>${B[k].t}</div><div class="hint">${B[k].h}</div>`;
+  if(compact)return `<table class="bmct compact"><tbody>${BMC.map(([k])=>`<tr class="${k==='vp'?'vp':''}"><th>${head(k)}</th><td>${cellTa(id,k)}</td></tr>`).join('')}</tbody></table>`;
+  const td=(k,a='')=>`<td ${a} class="${k==='vp'?'vp':''}">${head(k)}${cellTa(id,k)}</td>`;
+  return `<table class="bmct"><colgroup>${'<col>'.repeat(10)}</colgroup><tbody>
+  <tr>${td('kp','colspan="2" rowspan="2"')}${td('ka','colspan="2"')}${td('vp','colspan="2" rowspan="2"')}${td('cr','colspan="2"')}${td('cs','colspan="2" rowspan="2"')}</tr>
+  <tr>${td('kr','colspan="2"')}${td('ch','colspan="2"')}</tr>
+  <tr class="bottom">${td('cost','colspan="5"')}${td('rev','colspan="5"')}</tr></tbody></table>`}
+function growCells(root){root.querySelectorAll('textarea.cell').forEach(grow)}
 function rBmc(){if(!idea(bmcIdea))bmcIdea=(ideaSorted()[0]||{}).id||null;
-  if(!bmcIdea){$('#bmcChips').innerHTML='';$('#bmc').innerHTML=`<div class="empty" style="grid-column:1/-1"><h3>Belum ada ide</h3><p>Buat ide dulu, lalu isi canvas-nya.</p></div>`;return}
-  const i=idea(bmcIdea);
+  if(!bmcIdea){$('#bmcChips').innerHTML='';$('#bmc').innerHTML=`<div class="empty"><h3>Belum ada ide</h3><p>Buat ide dulu, lalu isi BMC-nya.</p></div>`;return}
+  const i=idea(bmcIdea),u=unit(i.unit);
   $('#bmcChips').innerHTML=`<div class="pick"><select class="sel" id="bmcSel" aria-label="Pilih ide">${ideaOptions(bmcIdea)}</select><button class="btn soft" data-open="${i.id}">Langkah & milestone</button></div>`;
-  const b=S.bmc[bmcIdea]=S.bmc[bmcIdea]||emptyBmc();
-  $('#bmc').innerHTML=BMC.map(([k,t,h],n)=>`<div class="blk b-${k}"><h4><i>${n+1}</i>${t}</h4><p class="hint">${h}</p><ul>${b[k].map(x=>`<li data-k="${k}" data-id="${x.id}"><div class="bt" contenteditable="true" spellcheck="false">${esc(x.t)}</div><button class="x" aria-label="Hapus">×</button></li>`).join('')}</ul><form data-k="${k}"><input placeholder="+ Tambah" enterkeyhint="done" autocomplete="off"></form></div>`).join('')}
+  $('#bmc').innerHTML=`<div class="bmc-title"><h2>${esc(i.title||'Tanpa judul')}</h2>${u?`<span>${esc(u.name)}${u.entity?' · '+esc(u.entity):''}</span>`:''}</div>`+bmcTable(i.id,narrow.matches);growCells($('#bmc'))}
+narrow.addEventListener('change',()=>{if(view==='bmc')rBmc();if(openId)rSheet()});
 $('#bmcChips').onchange=e=>{if(e.target.id==='bmcSel'){bmcIdea=e.target.value;rBmc()}};
 $('#bmcChips').onclick=e=>{const o=e.target.closest('[data-open]');if(o)openIdea(o.dataset.open)};
-const bm=$('#bmc'),cur=()=>S.bmc[bmcIdea];
-bm.addEventListener('submit',e=>{e.preventDefault();const k=e.target.dataset.k,v=e.target[0].value.trim();if(!v)return;cur()[k].push({id:uid(),t:v});save();rBmc();bm.querySelector(`form[data-k="${k}"] input`).focus()});
-bm.addEventListener('click',e=>{if(!e.target.classList.contains('x'))return;const li=e.target.closest('li');cur()[li.dataset.k]=cur()[li.dataset.k].filter(x=>x.id!==li.dataset.id);save();rBmc()});
-bm.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList.contains('bt')&&!e.shiftKey){e.preventDefault();e.target.blur()}});
-bm.addEventListener('focusout',e=>{if(!e.target.classList.contains('bt'))return;const li=e.target.closest('li'),arr=cur()[li.dataset.k],it=arr.find(x=>x.id===li.dataset.id),v=e.target.innerText.trim();if(!it)return;
-  if(!v){cur()[li.dataset.k]=arr.filter(x=>x!==it);save();setTimeout(rBmc)}else if(v!==it.t){it.t=v;save()}});
+function onCell(e){const t=e.target;if(!t.classList.contains('cell'))return false;const b=S.bmc[t.dataset.i]=S.bmc[t.dataset.i]||emptyBmc();
+  b[t.dataset.k]=t.value.split('\n').map(x=>x.replace(/^\s*[•\-*]\s*/,'').trim()).filter(Boolean).map(x=>({id:uid(),t:x}));grow(t);save();return true}
+$('#bmc').addEventListener('input',onCell);
 
 /* ---------- menu & data ---------- */
 const menu=$('#menu');
@@ -181,7 +189,7 @@ const M={
   backup:()=>{dl('BizPlanner_'+slug()+'.json',JSON.stringify(S,null,2),'application/json');toast('Cadangan diunduh')},
   restore:()=>$('#file').click(),
   copyPlan:async()=>{await copy(tsv(planRows()));toast('Tersalin. Tempel di sel A1 Google Sheets')},
-  copyBmc:async()=>{await copy(tsv([['Ide','Unit','Blok','Isi'],...ideaSorted().flatMap(i=>BMC.flatMap(([k,t])=>((S.bmc[i.id]||{})[k]||[]).map(x=>[i.title,uname(i.unit),t,x.t])))]));toast('Canvas tersalin. Tempel di Google Sheets')},
+  copyBmc:async()=>{await copy(tsv([['Ide','Unit',...BMC.map(b=>b[1])],...ideaSorted().map(i=>[i.title,uname(i.unit),...BMC.map(([k])=>((S.bmc[i.id]||{})[k]||[]).map(x=>'• '+x.t).join('  '))])]));toast('Canvas tersalin. Tempel di Google Sheets')},
   csv:()=>dl('Rencana_'+slug()+'.csv',csv(planRows()),'text/csv'),
   print:()=>setTimeout(print,100),
   seed:()=>{if(typeof SEED!=='undefined'&&confirm('Ganti semua data dengan data awal dari Roadmap.xlsx? Perubahanmu akan hilang.')){S=norm(JSON.parse(JSON.stringify(SEED)));save();render();toast('Data awal dimuat')}},

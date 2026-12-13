@@ -2,12 +2,12 @@
 
 Aplikasi offline (PWA) untuk memecah setiap **ide** menjadi **langkah** & **milestone**, lengkap dengan **Business Model Canvas** per ide.
 
-Data awal diambil dari `Roadmap.xlsx`: 41 ide (action item), 216 langkah, 138 milestone.
+Data awal diambil dari sheet **Roadmap** di `Roadmap.xlsx`: 39 ide (action item), masing-masing dengan langkah, milestone & 1 BMC.
 
 ## Isi
 - **Ide**: 41 ide dengan status, unit bisnis, tujuan, langkah, dan milestone.
 - **Milestone**: semua milestone, urut waktu (terlambat, bulan ini, berikutnya, belum dijadwalkan).
-- **Canvas**: Business Model Canvas untuk setiap ide.
+- **BMC**: 1 ide = 1 Business Model Canvas, dalam bentuk tabel.
 - Menu ⋯: simpan/buka cadangan (.json), salin ke Google Sheets, unduh CSV, cetak.
 
 Data tersimpan di browser perangkat masing-masing (localStorage), tidak di repo ini.
