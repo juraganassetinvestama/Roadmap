@@ -14,7 +14,7 @@ Data tersimpan di browser perangkat masing-masing (localStorage). Rutin unduh ca
 ## Instal di Android
 
 1. Aktifkan **Settings → Pages**, isi Source dengan *Deploy from a branch*, pilih `main` dan `/ (root)`.
-2. Buka `https://<akun>.github.io/<repo>/` di Chrome Android.
+2. Buka **https://juraganassetinvestama.github.io/Roadmap/** di Chrome Android.
 3. Ketuk **📲 Instal** atau menu ⋮ → **Instal aplikasi**.
 
 Setelah terinstal, aplikasi bisa dipakai tanpa internet.
