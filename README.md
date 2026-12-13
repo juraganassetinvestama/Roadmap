@@ -10,10 +10,11 @@ Starting data comes from the **Roadmap** sheet in `Roadmap.xlsx`: 39 businesses 
 - **BMC**: one business = one Business Model Canvas, as a table.
 
 ## Capital & income planner
-Edit a business's capital or monthly net income (in the planner table or in its details) and the order and dates update on their own.
+Edit a business's capital, the amount **allocated now**, or monthly net income (in the planner table or in its details) and the order and dates update on their own.
+Fully allocated businesses start right away; all others go strictly from the smallest capital up.
 Each month, income from running businesses is added to cash; the next business in line starts when cash covers its share of the capital (the rest comes from loans/partners).
-Settings: starting cash, loan/partner share, months to full income, months between new businesses, months after a prerequisite, and whether to fund the smallest capital or the fastest payback first.
-Businesses marked **Priority** go first; **Running** or **Done** businesses keep their dates; **On hold** ones are skipped.
+Settings: free (unallocated) cash, loan/partner share, months to full income, months between new businesses, months after a prerequisite, and whether to fund the smallest capital or the fastest payback first.
+**Running** or **Done** businesses keep their dates; **On hold** ones are skipped.
 
 ## Back up to Google Sheets
 Menu ⋯ → **Back up to Google Sheets**. One-time setup: paste the code the app gives you into Extensions → Apps Script of your own sheet, deploy it as a web app (Execute as: Me, Access: Anyone) and paste the URL into the app.

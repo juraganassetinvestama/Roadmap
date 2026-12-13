@@ -1,7 +1,7 @@
 const KEY='bizplanner.v2',OLD='bizplanner.v1';
 const BMC=[['kp','Key Partners','Who are the key partners & suppliers?'],['ka','Key Activities','The most important things to do'],['kr','Key Resources','Main assets: people, tools, capital, brand'],['vp','Value Proposition','What problem do you solve? Why you?'],['cr','Customer Relationships','How to win & keep customers'],['ch','Channels','How you reach & sell'],['cs','Customer Segments','Who is this value for?'],['cost','Cost Structure','Biggest costs'],['rev','Revenue Streams','Where does the money come from?']];
 const STATUS={jalan:'Running',ide:'Planned',tunda:'On hold',selesai:'Done'};
-const PLAN0={from:'2027-01',cash:790e6,loan:50,ramp:18,lag:12,gap:3,prio:'modal'};
+const PLAN0={from:'2027-01',cash:100e6,loan:50,ramp:18,lag:12,gap:3,prio:'modal'};
 const ORDER={jalan:0,ide:1,tunda:2,selesai:3};
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -22,7 +22,7 @@ function norm(d){d=d||{};d.name=d.name||'Bisnis Saya';d.units=Array.isArray(d.un
   const ids=new Set(d.units.map(u=>u.id)),bmc={};
   d.ideas.forEach(i=>{i.id=i.id||uid();i.steps=i.steps||[];i.ms=i.ms||[];i.status=STATUS[i.status]?i.status:'ide';i.title=i.title||'';i.why=i.why||'';if(!ids.has(i.unit))i.unit='';
     const b=d.bmc[i.id]||{};bmc[i.id]=Object.fromEntries(BMC.map(([k])=>[k,(Array.isArray(b[k])?b[k]:[]).map(x=>typeof x==='string'?{id:uid(),t:x}:x).filter(x=>x&&x.t)]))});
-  d.plan={...PLAN0,...(d.plan||{})};d.ideas.forEach(i=>{i.capital=+i.capital||0;i.income=+i.income||0;i.after=i.after||'';i.top=!!i.top});
+  d.plan={...PLAN0,...(d.plan||{})};d.ideas.forEach(i=>{i.capital=+i.capital||0;i.income=+i.income||0;i.after=i.after||'';i.alloc=+i.alloc||0;delete i.top});
   d.bmc=bmc;d.years=d.years&&typeof d.years==='object'?d.years:{};Object.values(d.years).forEach(y=>{y.t=y.t||{};y.r=y.r||{}});return d}
 function migrate(o){const u={id:uid(),name:'General'},d={name:o.name,units:[u],bmc:Object.fromEntries(BMC.map(([k])=>[k,((o.bmc||{})[k]||[]).map(n=>({id:uid(),t:n.t}))])),ideas:[]};
   const g={};(o.milestones||[]).forEach(m=>(g[m.cat||'General']=g[m.cat||'General']||[]).push(m));
@@ -42,7 +42,7 @@ function toV3(d){if(d.v3)return d;const L=typeof LEGACY!=='undefined'?LEGACY:nul
     d.units.forEach(u=>{const su=seed.units.find(x=>x.id===u.id);if(su&&L.units[u.id]===u.name)u.name=su.name});
     d.ideas.forEach(i=>{const id=sid[i.id]?i.id:byOld[i.title],s=sid[id],o=L.ideas[id];if(!s){mergeSteps(i);return}
       if(i.title===o.t)i.title=s.title;if(i.why===o.w)i.why=s.why;
-      if(!i.capital)i.capital=s.capital;if(!i.income)i.income=s.income;if(!i.after&&s.after&&d.ideas.some(x=>x.id===s.after))i.after=s.after;if(i.top===undefined||(!i.top&&s.top&&!d.planned))i.top=s.top;
+      if(!i.capital)i.capital=s.capital;if(!i.income)i.income=s.income;
       const untouched=![...i.steps,...i.ms].some(x=>x.done)&&i.steps.map(x=>x.t).join(SEP)===o.s&&i.ms.map(x=>x.t).join(SEP)===o.m;
       if(untouched){i.ms=s.ms.map(m=>({...m,id:uid()}));i.steps=[]}else mergeSteps(i);
       const b=d.bmc[i.id];if(b&&BMC.map(([k])=>(b[k]||[]).map(x=>x.t).join(SEP)).join(SEP)===o.b)d.bmc[i.id]=JSON.parse(JSON.stringify(seed.bmc[s.id]))});
@@ -50,7 +50,12 @@ function toV3(d){if(d.v3)return d;const L=typeof LEGACY!=='undefined'?LEGACY:nul
     Object.entries(seed.years).forEach(([k,v])=>{d.years[k]=d.years[k]||{t:{...v.t},r:{}}})}
   else d.ideas.forEach(mergeSteps);
   d.v3=1;d.planned=1;return d}
-let S=toV3(load()),view='ide',statusF='all',unitF='all',bmcIdea=null,openId=null;
+const OLD_DEP={"i40":"i13","i80":"i50","i140":"i130","i151":"i130","i159":"i140","i199":"i208","i208":"i180","i236":"i229","i244":"i229","i273":"i93","i295":"i289","i350":"i342","i359":"i273","i365":"i359"};
+// v4: allocation per business replaces "priority"; default prerequisites removed (strict smallest-capital order)
+function toV4(d){if(d.v4)return d;const seed=typeof SEED!=='undefined'?SEED:null,sid=seed?Object.fromEntries(seed.ideas.map(i=>[i.id,i])):{};
+  d.ideas.forEach(i=>{if(OLD_DEP[i.id]&&i.after===OLD_DEP[i.id])i.after='';const s=sid[i.id];if(!i.alloc&&s&&s.alloc)i.alloc=Math.min(s.alloc,i.capital||s.alloc)});
+  if(d.plan&&(d.plan.cash===790e6||d.plan.cash==null))d.plan.cash=100e6;d.v4=1;d.planned=1;return d}
+let S=toV4(norm(toV3(load()))),view='ide',statusF='all',unitF='all',bmcIdea=null,openId=null;
 function save(){S.updated=new Date().toISOString();try{gsAuto()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Auto-save failed — download a backup!')}}
 const idea=id=>S.ideas.find(i=>i.id===id);
 const unit=id=>S.units.find(u=>u.id===id);
@@ -67,20 +72,21 @@ const blnTh=t=>new Date(Math.floor(t/12),t%12,1).toLocaleDateString('en-GB',{mon
 function addMonths(d,k){const[y,m,dd]=d.split('-').map(Number),last=dd===new Date(y,m,0).getDate(),t=y*12+m-1+k,ny=Math.floor(t/12),nm=t%12+1,dim=new Date(ny,nm,0).getDate();
   return ny+'-'+String(nm).padStart(2,'0')+'-'+String(last?dim:Math.min(dd,dim)).padStart(2,'0')}
 const pinned=i=>i.status==='jalan'||i.status==='selesai'||i.ms.some(m=>m.done);
-const own=i=>(+i.capital||0)*(1-(+S.plan.loan||0)/100);
+const own=i=>Math.max(0,(+i.capital||0)-(+i.alloc||0))*(1-(+S.plan.loan||0)/100);
+const funded=i=>(+i.capital||0)>0&&(+i.alloc||0)>=(+i.capital||0);
 const payback=i=>+i.income?(+i.capital||0)/+i.income:Infinity;
 const startM=i=>{const s=startOf(i)||i.start||'';return s?mIdx(s.slice(0,7)):null};
 const incAt=(i,t,st)=>st==null||t<st?0:(+i.income||0)*Math.min(1,(t-st+1)/Math.max(1,+S.plan.ramp||1));
 function simulate(){const P=S.plan,f=mIdx(P.from),st={},inc=[];let last=-1e9;let cash=+P.cash||0;
   S.ideas.forEach(i=>{if(pinned(i)||i.status==='tunda'){const t=startM(i);if(t!=null){st[i.id]=t;if(i.status!=='tunda'&&t>=f)last=Math.max(last,t)}}});
   const pr=P.prio==='payback'?(a,b)=>payback(a)-payback(b):(a,b)=>(+a.capital||0)-(+b.capital||0);
-  const pend=S.ideas.filter(i=>!pinned(i)&&i.status!=='tunda').sort((a,b)=>(!!b.top-!!a.top)||pr(a,b)||(a.created||0)-(b.created||0));
+  const pend=S.ideas.filter(i=>!pinned(i)&&i.status!=='tunda').sort((a,b)=>(funded(b)-funded(a))||pr(a,b)||(a.created||0)-(b.created||0));
   const ok=(i,t)=>{const d=i.after&&idea(i.after);return!d||d.status==='tunda'||(st[d.id]!=null&&!pend.includes(d)&&t>=st[d.id]+(+P.lag||0))};
   const run=S.ideas.filter(i=>i.status!=='tunda');
   for(let t=f;t<f+12*60;t++){cash+=run.reduce((a,i)=>a+incAt(i,t,st[i.id]),0);
     run.forEach(i=>{if(pinned(i)&&st[i.id]===t&&t>f)cash-=own(i)});
-    while(pend.length){const c=pend.find(i=>ok(i,t)),top=c&&c.top&&t===f;if(!c||(!top&&t<last+(+P.gap||0))||cash<own(c))break;
-      cash-=own(c);st[c.id]=t;last=t;pend.splice(pend.indexOf(c),1)}
+    while(pend.length){const c=pend.find(i=>ok(i,t)),go=c&&own(c)===0&&funded(c);if(!c||(!go&&t<last+(+P.gap||0))||cash<own(c))break;
+      cash-=own(c);st[c.id]=t;if(!go)last=t;pend.splice(pend.indexOf(c),1)}
     if(t%12===11)inc.push({y:Math.floor(t/12),inc:run.reduce((a,i)=>a+incAt(i,t,st[i.id]),0),cash});
     if(!pend.length&&t%12===11&&Math.floor(t/12)>=2050)break}
   return{st,inc,left:pend}}
@@ -104,7 +110,7 @@ function render(){$('#bizName').value=S.name;document.title=(S.name||'BizPlanner
 /* ---------- ideas ---------- */
 function card(i){const no=(card.no||{})[i.id];const st=i.steps.filter(s=>s.done).length,md=i.ms.filter(m=>m.done).length,pp=i.ms.length?Math.round(md/i.ms.length*100):0;
   return `<div class="idea" data-id="${i.id}"><button class="ihead" data-open="${i.id}"><div class="r1"><span class="st st-${i.status}">${STATUS[i.status]}</span><span class="ulab">${esc(uname(i.unit))}</span></div>
-  <div class="seqcap"><b>#${no||'–'}</b>${i.capital?`<span>Capital ${rp(i.capital)}</span>`:''}${startOf(i)?`<span>${i.income?rp(i.income)+'/mo · ':''}Starts ${fmt(startOf(i))}</span>`:''}</div><h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${i.why?`<p>${esc(i.why.split('\n')[0])}</p>`:''}</button>
+  <div class="seqcap"><b>#${no||'–'}</b>${i.capital?`<span>Capital ${rp(i.capital)}${i.alloc?` (${funded(i)?'fully':rp(i.alloc)} allocated)`:''}</span>`:''}${startOf(i)?`<span>${i.income?rp(i.income)+'/mo · ':''}Starts ${fmt(startOf(i))}</span>`:''}</div><h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${i.why?`<p>${esc(i.why.split('\n')[0])}</p>`:''}</button>
   <div class="tgt-h"><span>Milestone / target</span><b>${md}/${i.ms.length}</b></div>
   ${i.ms.length?`<div class="pr"><div class="bar"><i style="width:${pp}%"></i></div><span>${pp}%</span></div>`:''}
   <ul class="tgt">${sortMs(i.ms).map(m=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}</span></label>${m.date?`<small>${fmt(m.date)}</small>`:''}</li>`).join('')}</ul>
@@ -160,11 +166,11 @@ function rSheet(){const i=idea(openId);if(!i)return;const sp=i.steps.filter(s=>s
   <textarea class="t-title" data-f="title" rows="1" placeholder="Business name, e.g. Open a second branch">${esc(i.title)}</textarea>
   <div class="seg">${Object.entries(STATUS).map(([k,l])=>`<button data-s="${k}" class="${i.status===k?'on':''}">${l}</button>`).join('')}</div>
   <div class="money"><label><span class="lbl">Capital needed (Rp)</span><input class="sel" data-pf="capital" value="${nf(i.capital)}" inputmode="numeric" placeholder="0"></label>
+  <label><span class="lbl">Allocated now (Rp)</span><input class="sel" data-pf="alloc" value="${nf(i.alloc)}" inputmode="numeric" placeholder="0"></label>
   <label><span class="lbl">Monthly net income (Rp)</span><input class="sel" data-pf="income" value="${nf(i.income)}" inputmode="numeric" placeholder="0"></label></div>
-  <p class="hint">${pinned(i)?'🔒 Running — its dates stay fixed; capital & income still feed the plan.':`Starts <b>${startOf(i)?blnTh(mIdx(startOf(i).slice(0,7))):'—'}</b> as #${seqNo()[i.id]}${i.income&&i.capital?` · pays back in ~${Math.ceil(payback(i))} months`:''}. Change capital or income and the order updates.`}</p>
+  <p class="hint">${pinned(i)?'🔒 Running — its dates stay fixed; capital & income still feed the plan.':`Starts <b>${startOf(i)?blnTh(mIdx(startOf(i).slice(0,7))):'—'}</b> as #${seqNo()[i.id]}${i.income&&i.capital?` · pays back in ~${Math.ceil(payback(i))} months`:''}. Change capital, allocation or income and the order updates.`}</p>
   <label class="lbl">Start after</label>
   <select class="sel" data-pf="after"><option value="">— No prerequisite —</option>${ideaSeq().filter(x=>x!==i).map(x=>`<option value="${x.id}" ${i.after===x.id?'selected':''}>${esc(x.title||'Untitled')}</option>`).join('')}</select>
-  <label class="chkrow"><input type="checkbox" data-pf="top" ${i.top?'checked':''}> Priority — fund this first</label>
   <label class="lbl">Unit / department</label>
   <select class="sel" data-unit>${S.units.map(u=>`<option value="${u.id}" ${i.unit===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}<option value="" ${!i.unit?'selected':''}>— Other —</option><option value="__new">+ New unit…</option></select>
   <label class="lbl">Goal & notes</label>
@@ -179,13 +185,13 @@ function rSheet(){const i=idea(openId);if(!i)return;const sp=i.steps.filter(s=>s
 
 const sh=$('#sheet');
 sh.addEventListener('input',e=>{if(onCell(e))return;const i=idea(openId),t=e.target;if(!i)return;
-  if(t.dataset.pf==='capital'||t.dataset.pf==='income'){const n=toNum(t.value);t.value=nf(n);i[t.dataset.pf]=n;save();return}
+  if(t.dataset.pf==='capital'||t.dataset.pf==='income'||t.dataset.pf==='alloc'){const n=toNum(t.value);t.value=nf(n);i[t.dataset.pf]=n;save();return}
   if(t.dataset.f){i[t.dataset.f]=t.dataset.f==='title'?t.value.replace(/\n/g,''):t.value;if(t.tagName==='TEXTAREA')grow(t);save();return}
   const li=t.closest('li[data-id]');if(li&&t.classList.contains('txt')){i[li.dataset.k].find(x=>x.id===li.dataset.id).t=t.value.replace(/\n/g,' ');grow(t);save()}});
 sh.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.f==='title'){e.preventDefault();$('.t-why').focus()}
   if(e.key==='Enter'&&e.target.classList.contains('txt')){e.preventDefault();e.target.blur()}});
 sh.addEventListener('change',e=>{const i=idea(openId),t=e.target;if(!i)return;
-  if(t.dataset.pf){if(t.dataset.pf==='after')i.after=t.value;if(t.dataset.pf==='top')i.top=t.checked;plannedToast(reschedule(),i);keepFocus(rSheet);return}
+  if(t.dataset.pf){if(t.dataset.pf==='after')i.after=t.value;plannedToast(reschedule(),i);keepFocus(rSheet);return}
   if(t.hasAttribute('data-unit')){if(t.value==='__new'){t.value=i.unit;editUnit(null,id=>{i.unit=id;save();rSheet()})}else{i.unit=t.value;save()}return}
   const li=t.closest('li[data-id]');if(!li)return;const it=i[li.dataset.k].find(x=>x.id===li.dataset.id);
   if(t.classList.contains('ck')){it.done=t.checked;if(t.checked&&i.status==='ide')i.status='jalan';const p=prog(i);if(p.n&&p.d===p.n&&t.checked){i.status='selesai';toast('All done — business marked Done 🎉')}save();rSheet()}
@@ -206,14 +212,14 @@ const mn=n=>n?String(Math.round(n/1e4)/100):'';
 const fromMn=v=>Math.round((parseFloat(String(v).replace(/[^\d.]/g,''))||0)*1e6);
 function planner(){const P=S.plan,seq=ideaSeq(),r=simulate(),at=y=>(r.inc.find(x=>x.y===y)||{}).inc,last=seq.filter(i=>i.status!=='tunda').map(startM).filter(x=>x!=null).sort((a,b)=>b-a)[0];
   const set=(k,l,v)=>`<label><span>${l}</span><input data-pp="${k}" value="${v}" inputmode="numeric"></label>`;
-  return `<details class="card plan" ${planOpen?'open':''}><summary><div><b>Capital & income planner</b><span>Edit a business's capital or monthly income — the order and dates shift automatically.</span></div></summary>
-  <div class="pset">${set('cash','Starting cash (Rp)',nf(P.cash))}${set('loan','Loans / partners (%)',P.loan)}${set('ramp','Months to full income',P.ramp)}${set('gap','Months between new businesses',P.gap)}${set('lag','Months after prerequisite',P.lag)}
+  return `<details class="card plan" ${planOpen?'open':''}><summary><div><b>Capital & income planner</b><span>Edit capital, what's already allocated, or monthly income — the order and dates shift automatically.</span></div></summary>
+  <div class="pset">${set('cash','Free cash now, not allocated (Rp)',nf(P.cash))}${set('loan','Loans / partners (%)',P.loan)}${set('ramp','Months to full income',P.ramp)}${set('gap','Months between new businesses',P.gap)}${set('lag','Months after prerequisite',P.lag)}
     <label><span>Fund first</span><select data-pp="prio"><option value="modal" ${P.prio==='modal'?'selected':''}>Smallest capital</option><option value="payback" ${P.prio==='payback'?'selected':''}>Fastest payback</option></select></label></div>
-  <div class="pkpi"><div><small>Monthly income 2030</small><b>${rp(at(2030))||'Rp0'}</b></div><div><small>Monthly income 2040</small><b>${rp(at(2040))||'Rp0'}</b></div><div><small>Last business starts</small><b>${last!=null?blnTh(last):'—'}</b></div>${r.left.length?`<div class="warn"><small>Not funded</small><b>${r.left.length} businesses</b></div>`:''}</div>
-  <div class="ptbl-w"><table class="ptbl"><thead><tr><th>#</th><th>Business</th><th>Capital<small>Rp mn</small></th><th>Income/mo<small>Rp mn</small></th></tr></thead><tbody>${seq.map((i,n)=>{const t=startM(i);
-    return `<tr class="${pinned(i)?'pin':''} ${i.status==='tunda'?'hold':''}"><td>${n+1}</td><td><button data-open="${i.id}">${esc(i.title||'Untitled')}</button><small>${pinned(i)?'🔒 ':''}${i.status==='tunda'?'On hold':t!=null?blnTh(t):'—'}${i.top?' · priority':''}${i.income&&i.capital?` · payback ${Math.ceil(payback(i))} mo`:''}</small></td>
-    <td><input data-pf="capital" data-mn data-pid="${i.id}" value="${mn(i.capital)}" inputmode="decimal" placeholder="0" aria-label="Capital"></td><td><input data-pf="income" data-mn data-pid="${i.id}" value="${mn(i.income)}" inputmode="decimal" placeholder="0" aria-label="Monthly income"></td></tr>`}).join('')}</tbody></table></div>
-  <p class="hint">Rule: each month, business income is added to cash. The next business in line starts when cash covers its share of capital (the rest from loans/partners). Running businesses (🔒) keep their dates.</p></details>`}
+  <div class="pkpi"><div><small>Allocated now</small><b>${rp(S.ideas.reduce((a,i)=>a+(+i.alloc||0),0))||'Rp0'}</b></div><div><small>Monthly income 2030</small><b>${rp(at(2030))||'Rp0'}</b></div><div><small>Monthly income 2040</small><b>${rp(at(2040))||'Rp0'}</b></div><div><small>Last business starts</small><b>${last!=null?blnTh(last):'—'}</b></div>${r.left.length?`<div class="warn"><small>Not funded</small><b>${r.left.length} businesses</b></div>`:''}</div>
+  <div class="ptbl-w"><table class="ptbl"><thead><tr><th>#</th><th>Business</th><th>Capital<small>Rp mn</small></th><th>Allocated<small>Rp mn</small></th><th>Income/mo<small>Rp mn</small></th></tr></thead><tbody>${seq.map((i,n)=>{const t=startM(i);
+    return `<tr class="${pinned(i)?'pin':''} ${i.status==='tunda'?'hold':''}"><td>${n+1}</td><td><button data-open="${i.id}">${esc(i.title||'Untitled')}</button><small>${pinned(i)?'🔒 ':''}${i.status==='tunda'?'On hold':t!=null?blnTh(t):'—'}${funded(i)?' · fully allocated':''}${i.income&&i.capital?` · payback ${Math.ceil(payback(i))} mo`:''}</small></td>
+    <td><input data-pf="capital" data-mn data-pid="${i.id}" value="${mn(i.capital)}" inputmode="decimal" placeholder="0" aria-label="Capital"></td><td><input data-pf="alloc" data-mn data-pid="${i.id}" value="${mn(i.alloc)}" inputmode="decimal" placeholder="0" aria-label="Allocated now"></td><td><input data-pf="income" data-mn data-pid="${i.id}" value="${mn(i.income)}" inputmode="decimal" placeholder="0" aria-label="Monthly income"></td></tr>`}).join('')}</tbody></table></div>
+  <p class="hint">Rule: fully allocated businesses start right away. The rest go strictly from smallest capital up: each month, business income is added to free cash, and the next business starts when cash covers its unallocated capital (minus the loan/partner share). Running businesses (🔒) keep their dates.</p></details>`}
 
 /* ---------- milestones ---------- */
 const YK=[['omzet','Revenue','Rp'],['laba','Net profit','Rp'],['aset','Total assets','Rp'],['emp','Employees','people']];
