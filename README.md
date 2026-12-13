@@ -19,7 +19,7 @@ Change the size in the planner (0 = plan everything), or force a business in/out
 ## Growth paths
 Many businesses are stages of one business growing towards an end goal — e.g. JURAGAN starts as a finance tracker app and ends as a securities company.
 Roadmap tab → **Growth paths** (below the flywheel) shows each path with its stages (unlocked ✓, next, locked 🔒). A stage starts after the previous stage has run for the set number of months.
-Put a business in a path and pick its stage from its details; edit or add paths from that section.
+Put a business in a path and pick its stage from its details; edit or add paths from that section. A path can be marked **parallel** (Edit → “start in parallel?”): its stages don't wait for each other — Teknolog.ai is parallel, so the apps (myKASIR, BLAJARSkill, agendas) start as soon as income allows; ERP still waits for myKASIR.
 
 ## Flywheel
 Each business's profit builds the cash that unlocks the next: unlocked stages are green, the next one has a gold ring, the rest are locked 🔒.

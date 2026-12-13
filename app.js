@@ -23,7 +23,7 @@ function norm(d){d=d||{};d.name=d.name||'Bisnis Saya';d.units=Array.isArray(d.un
   d.ideas.forEach(i=>{i.id=i.id||uid();i.steps=i.steps||[];i.ms=i.ms||[];i.status=STATUS[i.status]?i.status:'ide';i.title=i.title||'';i.why=i.why||'';if(!ids.has(i.unit))i.unit='';
     const b=d.bmc[i.id]||{};bmc[i.id]=Object.fromEntries(BMC.map(([k])=>[k,(Array.isArray(b[k])?b[k]:[]).map(x=>typeof x==='string'?{id:uid(),t:x}:x).filter(x=>x&&x.t)]))});
   d.plan={...PLAN0,...(d.plan||{})};d.ideas.forEach(i=>{i.capital=+i.capital||0;i.income=+i.income||0;i.after=i.after||'';i.alloc=+i.alloc||0;i.fit=Math.min(5,Math.max(1,+i.fit||3));i.fitWhy=i.fitWhy||'';i.pick=i.pick||'';delete i.top});
-  const iids=new Set(d.ideas.map(i=>i.id)),used=new Set();d.paths=(Array.isArray(d.paths)?d.paths:[]).map(p=>({id:p.id||uid(),name:p.name||'Path',goal:p.goal||'',story:p.story||'',color:p.color||'#1f6f5c',stages:(p.stages||[]).filter(x=>iids.has(x)&&!used.has(x)&&used.add(x))}));
+  const iids=new Set(d.ideas.map(i=>i.id)),used=new Set();d.paths=(Array.isArray(d.paths)?d.paths:[]).map(p=>({id:p.id||uid(),name:p.name||'Path',goal:p.goal||'',story:p.story||'',color:p.color||'#1f6f5c',parallel:!!p.parallel,stages:(p.stages||[]).filter(x=>iids.has(x)&&!used.has(x)&&used.add(x))}));
   d.bmc=bmc;d.years=d.years&&typeof d.years==='object'?d.years:{};Object.values(d.years).forEach(y=>{y.t=y.t||{};y.r=y.r||{}});return d}
 function migrate(o){const u={id:uid(),name:'General'},d={name:o.name,units:[u],bmc:Object.fromEntries(BMC.map(([k])=>[k,((o.bmc||{})[k]||[]).map(n=>({id:uid(),t:n.t}))])),ideas:[]};
   const g={};(o.milestones||[]).forEach(m=>(g[m.cat||'General']=g[m.cat||'General']||[]).push(m));
@@ -100,7 +100,9 @@ function toV12(d){if(d.v12)return d;if(typeof ID12!=='undefined'){const T=ID12.t
     Object.values(d.bmc).forEach(b=>Object.values(b||{}).forEach(l=>Array.isArray(l)&&l.forEach(x=>{if(ID12.bmc[x.t])x.t=ID12.bmc[x.t]})));
     d.paths.forEach(p=>{p.goal=tr(p.goal);p.story=tr(p.story)})}
   d.v12=1;d.planned=1;return d}
-let S=toV12(toV11(toV10(toV9(toV8(toV7(toV6(toV5(toV4(norm(toV3(load()))))))))))),view='ide',statusF='top',unitF='all',bmcIdea=null,openId=null;
+// v13: Teknolog.ai apps are built in parallel (only ERP waits for myKASIR)
+function toV13(d){if(d.v13)return d;const p=d.paths.find(x=>x.stages.includes('i13'));if(p){p.parallel=true;const e=d.ideas.find(i=>i.id==='i40');if(e&&!e.after&&p.stages.includes('i40'))e.after='i13'}d.v13=1;d.planned=1;return d}
+let S=toV13(toV12(toV11(toV10(toV9(toV8(toV7(toV6(toV5(toV4(norm(toV3(load())))))))))))),view='ide',statusF='top',unitF='all',bmcIdea=null,openId=null;
 function save(){SL=null;S.updated=new Date().toISOString();try{gsAuto()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Auto-save failed — download a backup!')}}
 const idea=id=>S.ideas.find(i=>i.id===id);
 const unit=id=>S.units.find(u=>u.id===id);
@@ -114,7 +116,7 @@ const startOf=i=>i.ms.reduce((a,m)=>m.date&&(!a||m.date<a)?m.date:a,'')||(i.star
 const starter=i=>(+i.alloc||0)>0||i.status==='jalan'||i.status==='selesai';
 /* ---------- growth paths ---------- */
 const pathOf=i=>{for(const p of S.paths){const k=p.stages.indexOf(i.id);if(k>=0)return{p,k}}return null};
-const prereqs=i=>{const r=[];const a=i.after&&idea(i.after);if(a)r.push(a);const po=pathOf(i);if(po&&po.k>0){const pr=idea(po.p.stages[po.k-1]);if(pr&&pr!==a)r.push(pr)}return r};
+const prereqs=i=>{const r=[];const a=i.after&&idea(i.after);if(a)r.push(a);const po=pathOf(i);if(po&&po.k>0&&!po.p.parallel){const pr=idea(po.p.stages[po.k-1]);if(pr&&pr!==a)r.push(pr)}return r};
 const chainOf=i=>{const out=[],seen=new Set([i.id]);const go=x=>prereqs(x).forEach(y=>{if(!seen.has(y.id)){seen.add(y.id);go(y);out.push(y)}});go(i);return out};
 /* ---------- shortlist: top N by ROI × ecosystem fit ---------- */
 const roi=i=>(+i.income||0)*12/Math.max(1e6,+i.capital||0);
@@ -194,7 +196,7 @@ function pathsHtml(){const no=seqNo(),ord=Object.fromEntries(ideaSeq().map((i,n)
   const ps=S.paths.slice().sort((a,b)=>Math.min(...a.stages.map(x=>ord[x]??999))-Math.min(...b.stages.map(x=>ord[x]??999)));
   const inAny=new Set(S.paths.flatMap(p=>p.stages)),solo=ideaSeq().filter(i=>!inAny.has(i.id)&&inPlan(i));
   return ps.map(p=>{const st=p.stages.map(idea).filter(Boolean),u=st.filter(i=>unlocked(i)).length,cap=st.filter(inPlan).reduce((a,i)=>a+(+i.capital||0),0);
-    return `<section class="path" style="--pc:${p.color}"><div class="path-h"><div><h3>${esc(p.name)}</h3><p class="goal">🏁 Goal: <b>${esc(p.goal||'—')}</b></p></div><button data-editpath="${p.id}">Edit</button></div>
+    return `<section class="path" style="--pc:${p.color}"><div class="path-h"><div><h3>${esc(p.name)}</h3><p class="goal">🏁 Goal: <b>${esc(p.goal||'—')}</b>${p.parallel?' · stages run in parallel':''}</p></div><button data-editpath="${p.id}">Edit</button></div>
     ${p.story?`<p class="pstory">${esc(p.story)}</p>`:''}
     <div class="pprog"><span>${u} of ${st.length} stages unlocked${cap?' · '+rp(cap)+' to the goal':''}</span><span class="bar"><i style="width:${st.length?u/st.length*100:0}%"></i></span></div>
     ${st.length?`<ol class="stages">${st.map((i,k)=>stageLi(i,k,st.length,p,no)).join('')}</ol>`:'<p class="pstory">No stages yet — open a business and choose this path under “Growth path”.</p>'}</section>`}).join('')
@@ -206,7 +208,8 @@ function pathsClick(e){
   if(e.target.closest('[data-newpath]'))return newPath();
   const ed=e.target.closest('[data-editpath]');if(ed){const p=S.paths.find(x=>x.id===ed.dataset.editpath);const name=prompt('Path name (leave empty to delete the path — its businesses stay):',p.name);if(name===null)return;
     if(!name.trim()){if(confirm(`Delete the growth path "${p.name}"? Its businesses become standalone.`)){S.paths=S.paths.filter(x=>x!==p);reschedule();render()}return}
-    const goal=prompt('End goal:',p.goal);const story=prompt('Short story — how it grows (optional):',p.story);p.name=name.trim();if(goal!==null)p.goal=goal.trim();if(story!==null)p.story=story.trim();save();render()}};
+    const goal=prompt('End goal:',p.goal);const story=prompt('Short story — how it grows (optional):',p.story);p.name=name.trim();if(goal!==null)p.goal=goal.trim();if(story!==null)p.story=story.trim();
+    p.parallel=confirm(`Can the stages of "${p.name}" start in parallel?\n\nOK = yes, each stage starts as soon as income allows (e.g. separate apps).\nCancel = no, each stage waits for the previous one.`);plannedToast(reschedule());render()}};
 // business = growth path (+ any stage not in a path shows as its own business)
 const bizGroups=()=>{const inAny=new Set(S.paths.flatMap(p=>p.stages)),ord=Object.fromEntries(ideaSeq().map((i,n)=>[i.id,n]));
   const g=[...S.paths.map(p=>({p,id:p.id,name:p.name,goal:p.goal,color:p.color,st:p.stages.map(idea).filter(Boolean)})),
