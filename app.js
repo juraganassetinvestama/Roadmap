@@ -107,7 +107,7 @@ const pathOf=i=>{for(const p of S.paths){const k=p.stages.indexOf(i.id);if(k>=0)
 const prereqs=i=>{const r=[];const a=i.after&&idea(i.after);if(a)r.push(a);const po=pathOf(i);if(po&&po.k>0){const pr=idea(po.p.stages[po.k-1]);if(pr&&pr!==a)r.push(pr)}return r};
 const chainOf=i=>{const out=[],seen=new Set([i.id]);const go=x=>prereqs(x).forEach(y=>{if(!seen.has(y.id)){seen.add(y.id);go(y);out.push(y)}});go(i);return out};
 /* ---------- shortlist: top N by ROI × ecosystem fit ---------- */
-const roi=i=>(+i.capital||0)>0?(+i.income||0)*12/(+i.capital):0;
+const roi=i=>(+i.income||0)*12/Math.max(1e6,+i.capital||0);
 const score=i=>roi(i)*(i.fit||3)/5;
 let SL=null;
 function shortlistSet(){const N=+S.plan.top||0,live=S.ideas.filter(i=>i.status!=='tunda');if(!N)return new Set(live.map(i=>i.id));
@@ -126,19 +126,20 @@ function addMonths(d,k){const[y,m,dd]=d.split('-').map(Number),last=dd===new Dat
   return ny+'-'+String(nm).padStart(2,'0')+'-'+String(last?dim:Math.min(dd,dim)).padStart(2,'0')}
 const pinned=i=>i.status==='jalan'||i.status==='selesai'||i.ms.some(m=>m.done);
 const own=i=>Math.max(0,(+i.capital||0)-(+i.alloc||0))*(1-(+S.plan.loan||0)/100);
-const funded=i=>(+i.capital||0)>0&&(+i.alloc||0)>=(+i.capital||0);
+const funded=i=>(+i.alloc||0)>=(+i.capital||0);
 const payback=i=>+i.income?(+i.capital||0)/+i.income:Infinity;
 const startM=i=>{const s=startOf(i)||i.start||'';return s?mIdx(s.slice(0,7)):null};
-const incAt=(i,t,st)=>st==null||t<st?0:(+i.income||0)*Math.min(1,(t-st+1)/Math.max(1,+S.plan.ramp||1));
+const live=i=>i.status==='jalan'||i.status==='selesai';
+const incAt=(i,t,st)=>live(i)?(+i.income||0):st==null||t<st?0:(+i.income||0)*Math.min(1,(t-st+1)/Math.max(1,+S.plan.ramp||1));
 function simulate(){const P=S.plan,f=mIdx(P.from),st={},inc=[],ser=[];let last=-1e9;let cash=+P.cash||0;
-  S.ideas.forEach(i=>{if(pinned(i)||i.status==='tunda'){const t=startM(i);if(t!=null){st[i.id]=t;if(i.status!=='tunda'&&t>=f)last=Math.max(last,t)}}});
+  S.ideas.forEach(i=>{if(pinned(i)||i.status==='tunda'){const t=startM(i);if(t!=null){st[i.id]=t;if(i.status!=='tunda'&&!live(i)&&t>=f)last=Math.max(last,t)}}});
   const pr=P.prio==='payback'?(a,b)=>payback(a)-payback(b):(a,b)=>(+a.capital||0)-(+b.capital||0);
   const pend=S.ideas.filter(i=>!pinned(i)&&i.status!=='tunda'&&inPlan(i)).sort((a,b)=>(starter(b)-starter(a))||(funded(b)-funded(a))||pr(a,b)||(a.created||0)-(b.created||0));
   const ok=(i,t)=>prereqs(i).every(d=>d.status==='tunda'||!(inPlan(d)||pinned(d))||(st[d.id]!=null&&!pend.includes(d)&&t>=st[d.id]+(+P.lag||0)));
   const run=S.ideas.filter(i=>i.status!=='tunda'&&(inPlan(i)||pinned(i)));
   for(let t=f;t<f+12*60;t++){cash+=run.reduce((a,i)=>a+incAt(i,t,st[i.id]),0);
-    run.forEach(i=>{if(pinned(i)&&st[i.id]===t&&t>f)cash-=own(i)});
-    while(pend.length){const c=pend.find(i=>ok(i,t)),go=c&&own(c)===0&&funded(c);if(!c||(!go&&t<last+(+P.gap||0))||cash<own(c))break;
+    run.forEach(i=>{if(pinned(i)&&!live(i)&&st[i.id]===t&&t>f)cash-=own(i)});
+    while(pend.length){const c=pend.find(i=>ok(i,t)&&own(i)===0&&funded(i))||pend.find(i=>ok(i,t)),go=c&&own(c)===0&&funded(c);if(!c||(!go&&t<last+(+P.gap||0))||cash<own(c))break;
       cash-=own(c);st[c.id]=t;if(!go)last=t;pend.splice(pend.indexOf(c),1)}
     ser.push({t,cash,inc:run.reduce((a,i)=>a+incAt(i,t,st[i.id]),0)});
     if(t%12===11)inc.push({y:Math.floor(t/12),inc:run.reduce((a,i)=>a+incAt(i,t,st[i.id]),0),cash});
@@ -175,7 +176,7 @@ const sortIdeas=a=>{const o=Object.fromEntries(ideaSeq().map((i,n)=>[i.id,n]));r
 function stageState(i,p){if(!inPlan(i))return'later';if(unlocked(i))return'on';const firstLocked=p?p.stages.map(idea).find(x=>x&&inPlan(x)&&!unlocked(x)):null;return firstLocked===i?'next':'lock'}
 function stageLi(i,k,n,p,no){const st=stageState(i,p),t=startM(i);
   return `<li class="st-${st} ${p&&k===n-1?'goal':''}"><button data-open="${i.id}"><span class="sdot">${st==='on'?'✓':st==='lock'?'🔒':k+1}</span><div><small>${p?`Stage ${k+1}${k===n-1?' · end goal':''}`:''}${no[i.id]?`${p?' · ':''}#${no[i.id]}`:''}</small><b>${esc(i.title||'Untitled')}</b>
-    <em>${i.capital?rp(i.capital):'Capital not set'}${i.income?' · '+rp(i.income)+'/mo':''} · ${st==='later'?'Later — not in the shortlist':st==='on'?'Unlocked':t!=null?(st==='next'?'Next · ':'Locked until ')+blnTh(t):'—'}</em></div></button></li>`}
+    <em>${i.capital?rp(i.capital):'No capital needed'}${i.income?' · '+rp(i.income)+'/mo':''} · ${st==='later'?'Later — not in the shortlist':st==='on'?'Unlocked':t!=null?(st==='next'?'Next · ':'Locked until ')+blnTh(t):'—'}</em></div></button></li>`}
 function pathsHtml(){const no=seqNo(),ord=Object.fromEntries(ideaSeq().map((i,n)=>[i.id,n]));
   const ps=S.paths.slice().sort((a,b)=>Math.min(...a.stages.map(x=>ord[x]??999))-Math.min(...b.stages.map(x=>ord[x]??999)));
   const inAny=new Set(S.paths.flatMap(p=>p.stages)),solo=ideaSeq().filter(i=>!inAny.has(i.id)&&inPlan(i));
@@ -206,9 +207,10 @@ function bizCard(i,no){const po=pathOf(i),col=po?po.p.color:'#9a978d',st=unlocke
   const show=ex?[...open,...done]:open.slice(0,5),more=open.length-5;
   const row=m=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-i="${i.id}" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}</span></label>${m.date?`<small>${fmt(m.date)}</small>`:''}</li>`;
   return `<div class="idea biz" data-id="${i.id}" style="--pc:${col}"><div class="biz-h"><div>
-     <div class="bmeta">${no[i.id]?`<b>#${no[i.id]}</b>`:'<em class="stag later">Later</em>'}<span class="st st-${i.status}">${STATUS[i.status]}</span>${starter(i)?'<em class="stag">Starter</em>':''}<span class="${st}">${st==='on'?'✓ Unlocked':st==='later'?'Not in the shortlist':t!=null?'🔒 Starts '+blnTh(t):'🔒 Locked'}</span></div>
+     <div class="bmeta">${no[i.id]?`<b>#${no[i.id]}</b>`:'<em class="stag later">Later</em>'}${starter(i)?'<em class="stag">Starter</em>':''}<span class="${st}">${st==='on'?'✓ Unlocked':st==='later'?'Not in the shortlist':t!=null?'🔒 Starts '+blnTh(t):'🔒 Locked'}</span></div>
      <h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${po?`<p class="goal"><i style="background:${col}"></i>${esc(po.p.name)} · stage ${po.k+1} of ${po.p.stages.length}${po.k===po.p.stages.length-1&&po.p.goal?' · 🏁 '+esc(po.p.goal):''}</p>`:''}</div>
      <button class="lnk" data-open="${i.id}">Detail →</button></div>
+   <div class="bfin"><label><small>Capital</small><span><input data-cf="capital" data-i="${i.id}" value="${mn(i.capital)}" placeholder="0" inputmode="decimal"><i>mn</i></span></label><label><small>Allocated</small><span><input data-cf="alloc" data-i="${i.id}" value="${mn(i.alloc)}" placeholder="0" inputmode="decimal"><i>mn</i></span></label><label><small>Net income</small><span><input data-cf="income" data-i="${i.id}" value="${mn(i.income)}" placeholder="0" inputmode="decimal"><i>mn/mo</i></span></label><label><small>Status</small><select data-cf="status" data-i="${i.id}">${Object.entries(STATUS).map(([k,l])=>`<option value="${k}" ${i.status===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
    <div class="tgt-h"><span>${ex?'All targets':'Next deadlines'}</span><b>${done.length}/${i.ms.length} done</b></div>
    ${show.length?`<ul class="tgt">${show.map(row).join('')}</ul>`:`<p class="none">${i.ms.length?'All targets done 🎉 — add the next one below.':'No targets yet — add one below.'}</p>`}
    ${more>0||done.length?`<button class="lnk more" data-more="${i.id}">${ex?'Show only the next 5':`${more>0?'+'+more+' more':''}${more>0&&done.length?' · ':''}${done.length?done.length+' done hidden':''} — show all`}</button>`:''}
@@ -224,7 +226,9 @@ $('#ideas').onclick=e=>{const o=e.target.closest('[data-open]');if(o){e.preventD
   if(e.target.closest('[data-later]')){laterOpen=!laterOpen;const y=scrollY;rIdeas();scrollTo(0,y);return}
   const mo=e.target.closest('[data-more]');if(mo){bizOpen[mo.dataset.more]=!bizOpen[mo.dataset.more];const y=scrollY;rIdeas();scrollTo(0,y);return}
   if(e.target.closest('[data-goplan]')){planOpen=true;view='ms';document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v==='ms'));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-ms'));render();const pl=document.querySelector('.card.plan');if(pl)pl.scrollIntoView({behavior:'smooth',block:'start'})}};
-$('#ideas').onchange=e=>{const c=e.target.closest('[data-m]');if(!c)return;const i=idea(c.dataset.i||c.closest('.idea').dataset.id),m=i.ms.find(x=>x.id===c.dataset.m);m.done=c.checked;
+$('#ideas').onchange=e=>{const f=e.target.closest('[data-cf]');if(f){const i=idea(f.dataset.i),k=f.dataset.cf;i[k]=k==='status'?f.value:fromMn(f.value);
+    if(k==='alloc'&&i.alloc>i.capital&&i.capital)i.alloc=i.capital;const y=scrollY;plannedToast(reschedule(),i);rIdeas();scrollTo(0,y);return}
+  const c=e.target.closest('[data-m]');if(!c)return;const i=idea(c.dataset.i||c.closest('.idea').dataset.id),m=i.ms.find(x=>x.id===c.dataset.m);m.done=c.checked;
   if(m.done&&i.status==='ide')i.status='jalan';if(i.ms.length&&i.ms.every(x=>x.done)&&m.done){i.status='selesai';toast('All targets hit — business marked Done 🎉')}else if(m.done)toast('Target hit ✓');
   if(!m.done&&i.status==='selesai')i.status='jalan';save();const y=scrollY;rIdeas();scrollTo(0,y)};
 $('#ideas').addEventListener('submit',e=>{e.preventDefault();const f=e.target,i=idea(f.dataset.add),t=f.t.value.trim();if(!t)return;i.ms.push({id:uid(),t,date:'',done:false});save();const y=scrollY;rIdeas();scrollTo(0,y);
@@ -354,7 +358,7 @@ const fwTime=()=>fwT??nowM();
 function fwRange(){const L=ideaSeq().filter(inPlan),ss=L.map(startM).filter(x=>x!=null);const lo=Math.min(nowM(),mIdx(S.plan.from));return[lo,Math.max(lo+12,(ss.length?Math.max(...ss):lo)+6)]}
 function fwData(T){T=T??fwTime();const L=ideaSeq().filter(inPlan),now=T===nowM();let nx=false;
   return L.map(i=>{const s=startM(i);let on=starter(i)||(s!=null&&s<=T)||(now&&unlocked(i));let st=on?'on':'lock';if(st==='lock'&&!nx){st='next';nx=true}return{i,st,yr:startOf(i).slice(0,4)}})}
-function fwAt(T){if(!fwSim)fwSim=simulate();const f=mIdx(S.plan.from),r=fwSim.ser.find(x=>x.t===T);return r||(T<f?{t:T,cash:+S.plan.cash||0,inc:0}:fwSim.ser[fwSim.ser.length-1]||{t:T,cash:0,inc:0})}
+function fwAt(T){if(!fwSim)fwSim=simulate();const f=mIdx(S.plan.from),r=fwSim.ser.find(x=>x.t===T);return r||(T<f?{t:T,cash:+S.plan.cash||0,inc:S.ideas.filter(live).reduce((a,i)=>a+(+i.income||0),0)}:fwSim.ser[fwSim.ser.length-1]||{t:T,cash:0,inc:0})}
 function fwStats(){const T=fwTime(),D=fwData(T),a=fwAt(T),u=D.filter(d=>d.st==='on').length,nd=D.find(d=>d.st==='next');
   const need=nd?own(nd.i):0,pc=nd?(need?Math.min(100,Math.round(a.cash/need*100)):100):100;
   const ring=$('#fwNR');if(ring)ring.setAttribute('stroke-dasharray',`${pc} 100`);
@@ -364,7 +368,7 @@ function fwStats(){const T=fwTime(),D=fwData(T),a=fwAt(T),u=D.filter(d=>d.st==='
   el.innerHTML=`<div class="fw-pos"><b>Financial position · ${blnTh(T)}${T===nowM()?' (now)':''}</b><button class="lnk" data-goplan>Edit numbers →</button></div>
    <div><small>Running</small><b>${u}<i>/${D.length}</i></b><em>stages unlocked</em></div>
    <div><small>Capital in</small><b>${shortRp(capIn)||'0'}</b><em>allocated ${shortRp(alloc)||'0'}</em></div>
-   <div><small>Income</small><b>${a.inc?shortRp(a.inc):'0'}<i>/mo</i></b><em>${shortRp(runRate)||'0'}/mo when ramped</em></div>
+   <div><small>Income</small><b>${a.inc?shortRp(a.inc):'0'}<i>/mo</i></b><em>${T<=nowM()?`${S.ideas.filter(live).length} running now · `:''}${shortRp(runRate)||'0'}/mo when ramped</em></div>
    <div><small>Free cash</small><b>${shortRp(Math.max(0,a.cash))||'0'}</b><em>start ${shortRp(+S.plan.cash||0)||'0'}</em></div>
    <div class="fw-need">${nd?`<small>Next: <b>${esc(nd.i.title.length>40?nd.i.title.slice(0,38)+'…':nd.i.title)}</b></small><span class="bar"><i style="width:${pc}%"></i></span><em>${shortRp(Math.min(a.cash,need))||'0'} of ${shortRp(need)||'0'} own capital · ${pc}%${pc>=100?' — cash ready':''}${startM(nd.i)!=null?' · unlocks '+blnTh(startM(nd.i)):''}${S.plan.loan?` · rest from loans/partners (${S.plan.loan}%)`:''}</em>`:'<small>Every stage in the shortlist is unlocked 🎉</small>'}</div>`}
 function fwRerender(){const c=document.querySelector('.card.fw');if(!c)return;const sy=scrollY;c.outerHTML=flywheel();fwShow(fwStep);fwStats();scrollTo(0,sy)}
@@ -413,7 +417,7 @@ function fwShow(k){const D=fwData(),n=D.length;if(!n||!$('#fwCenter'))return;k=(
   const line=d.st==='on'?(k===n-1?'Its profit spins the wheel again from <b>#1</b>':`Its profit helps unlock <b>#${k+2}</b> ${esc(nx.i.title.length>40?nx.i.title.slice(0,38)+'…':nx.i.title)}`)
     :`Unlocks <b>${when}</b> — when profit from #1–#${k} builds free cash of <b>${rp(need)||'Rp0'}</b>${S.plan.loan?` (+${S.plan.loan}% loans/partners)`:''}`;
   $('#fwCenter').innerHTML=`${tag}<small>#${k+1} of ${n}${i.unit?' · '+esc(uname(i.unit)):''}</small><h3 data-open="${i.id}">${esc(i.title)}</h3>
-    <em>${i.capital?'Capital '+rp(i.capital):'Capital not set'}${i.income?' · '+rp(i.income)+'/mo':''}${i.capital&&i.income?' · ROI '+Math.round(roi(i)*100)+'%':''}</em>
+    <em>${i.capital?'Capital '+rp(i.capital):'No capital needed'}${i.income?' · '+rp(i.income)+'/mo':''}${i.income?' · ROI '+Math.round(roi(i)*100)+'%':''}</em>
     <p class="${d.st==='on'?'out':''}">${line}</p>${(()=>{const po=pathOf(i);return po?`<p class="pathl"><i style="background:${po.p.color}"></i>${esc(po.p.name)} path · stage ${po.k+1} of ${po.p.stages.length}${po.p.goal?' → '+esc(po.p.goal):''}</p>`:''})()}<p class="fitl">Ecosystem fit ${fitDots(i.fit)}</p>`}
 function fwStart(){clearInterval(fwTimer);fwShow(fwStep);if(!fwPaused&&!reduceMotion)fwTimer=setInterval(()=>{if(!$('#fwCenter')||view!=='ms'){clearInterval(fwTimer);return}fwShow(fwStep+1)},2600)}
 function rMs(){const yrs=yearsList(),all=S.ideas.filter(inPlan).flatMap(i=>i.ms.map(m=>({m,i}))),cy=today().slice(0,4);
