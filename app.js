@@ -72,7 +72,7 @@ function toV8(d){if(d.v8)return d;
   const pl=d.plan;if(pl.ramp===18&&pl.lag===12&&pl.gap===3){pl.ramp=9;pl.lag=6;pl.gap=2}
   d.v8=1;d.planned=1;return d}
 // v9: action items that are not businesses of their own become milestones of the business they grow
-const MERGE9=[['i103','i93',0,'Content: '],['i114','i93',0,'Team: '],['i80','i50',6,'Franchise: '],['i365','i359',12,'App sales: ']];
+const MERGE9=[['i103','i93',0,'Konten: '],['i114','i93',0,'Tim: '],['i80','i50',6,'Franchise: '],['i365','i359',12,'Penjualan app: ']];
 function toV9(d){if(d.v9)return d;const mi=s=>{const[y,m]=s.split('-');return +y*12+(+m-1)},st=i=>{const ds=i.ms.map(m=>m.date).filter(Boolean).sort();return ds.length?mi(ds[0]):i.start?mi(i.start):null};
   MERGE9.forEach(([c,p,base,pre])=>{const ch=d.ideas.find(i=>i.id===c),pa=d.ideas.find(i=>i.id===p);if(!ch||!pa)return;
     const cs=st(ch),ps=st(pa),k=cs!=null&&ps!=null?ps+base-cs:0;
@@ -92,7 +92,15 @@ function toV10(d){if(d.v10)return d;const has=new Set(d.ideas.map(i=>i.id));
   d.v10=1;d.planned=1;return d}
 // v11: unlocking is paid by income only → re-plan once
 function toV11(d){if(d.v11)return d;if(d.plan.top===20)d.plan.top=25;d.v11=1;d.planned=1;return d}
-let S=toV11(toV10(toV9(toV8(toV7(toV6(toV5(toV4(norm(toV3(load())))))))))),view='ide',statusF='top',unitF='all',bmcIdea=null,openId=null;
+// v12: business content back in Indonesian (only text that still equals the English seed text; the app UI stays English)
+function toV12(d){if(d.v12)return d;if(typeof ID12!=='undefined'){const T=ID12.tr,P=Object.entries(ID12.pre);
+    const tr=x=>{if(!x)return x;if(T[x]!=null)return T[x];for(const[e,v]of P)if(x.startsWith(e)){const r=x.slice(e.length);return v+(T[r]??r)}return x};
+    d.units.forEach(u=>{if(ID12.units[u.name])u.name=ID12.units[u.name]});
+    d.ideas.forEach(i=>{i.title=tr(i.title);i.why=(i.why||'').split('\n\n').map(tr).join('\n\n');i.fitWhy=tr(i.fitWhy||'');i.ms.forEach(m=>{m.t=tr(m.t)})});
+    Object.values(d.bmc).forEach(b=>Object.values(b||{}).forEach(l=>Array.isArray(l)&&l.forEach(x=>{if(ID12.bmc[x.t])x.t=ID12.bmc[x.t]})));
+    d.paths.forEach(p=>{p.goal=tr(p.goal);p.story=tr(p.story)})}
+  d.v12=1;d.planned=1;return d}
+let S=toV12(toV11(toV10(toV9(toV8(toV7(toV6(toV5(toV4(norm(toV3(load()))))))))))),view='ide',statusF='top',unitF='all',bmcIdea=null,openId=null;
 function save(){SL=null;S.updated=new Date().toISOString();try{gsAuto()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Auto-save failed — download a backup!')}}
 const idea=id=>S.ideas.find(i=>i.id===id);
 const unit=id=>S.units.find(u=>u.id===id);
@@ -218,9 +226,9 @@ function bizCard(i,no){const po=pathOf(i),col=po?po.p.color:'#9a978d',st=unlocke
    ${more>0||done.length?`<button class="lnk more" data-more="${i.id}">${ex?'Show only the next 5':`${more>0?'+'+more+' more':''}${more>0&&done.length?' · ':''}${done.length?done.length+' done hidden':''} — show all`}</button>`:''}
    <form class="tgt-add" data-add="${i.id}"><span>+</span><input name="t" placeholder="Add target" autocomplete="off" enterkeyhint="done"></form></div>`}
 function rIdeas(){$('#chips').innerHTML='';const ms=S.ideas.flatMap(i=>i.ms),lt=ms.filter(late).length,act=S.ideas.filter(i=>i.status==='jalan').length;
-  $('#ideSub').textContent=S.ideas.length?`${S.ideas.length} businesses · ${act} running · ${ms.filter(m=>m.done).length}/${ms.length} targets hit${lt?' · '+lt+' late':''}`:'Break each business into dated targets.';
+  $('#ideSub').textContent=S.ideas.length?`${S.ideas.length} businesses · lowest capital first · ${act} running · ${ms.filter(m=>m.done).length}/${ms.length} targets hit${lt?' · '+lt+' late':''}`:'Break each business into dated targets.';
   if(!S.ideas.length){$('#ideas').innerHTML=`<div class="empty"><h3>No businesses yet</h3><p>Write down one plan, then break it into dated targets.</p><button class="btn" data-new>+ Add your first business</button></div>`;return}
-  const no=seqNo(),L=ideaSeq(),top=L.filter(inPlan),later=L.filter(i=>!inPlan(i));
+  const no=seqNo(),L=ideaSeq(),byCap=(a,b)=>(+a.capital||0)-(+b.capital||0)||L.indexOf(a)-L.indexOf(b),top=L.filter(inPlan).sort(byCap),later=L.filter(i=>!inPlan(i)).sort(byCap);
   $('#ideas').innerHTML=top.map(i=>bizCard(i,no)).join('')+(later.length?`<button class="later-h ${laterOpen?'open':''}" data-later>${laterOpen?'▾':'▸'} Later — ${later.length} businesses not in the shortlist yet</button>${laterOpen?later.map(i=>bizCard(i,no)).join(''):''}`:'')}
 $('#chips').onclick=e=>{const c=e.target.closest('[data-f]');if(c){statusF=c.dataset.f;rIdeas()}};
 $('#chips').onchange=e=>{if(e.target.id==='unitSel'){unitF=e.target.value;rIdeas()}};
