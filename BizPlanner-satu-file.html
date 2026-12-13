@@ -428,6 +428,9 @@ dialog .row{display:flex;gap:10px}dialog .row label{flex:1}
 .fin-n em{font-style:normal;font-size:11.5px;color:#8a5a00}
 .biz{border-top:4px solid var(--pc)!important;padding-bottom:6px}
 .biz-h{display:flex;align-items:flex-start;gap:8px;padding:14px 16px 0}.biz-h>div{flex:1}.biz-h h3{margin:0;font-size:18px;letter-spacing:-.01em}.biz-h .goal{margin:2px 0 0;font-size:13px;color:var(--mut)}
+.bmeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12.5px;color:var(--mut);margin-bottom:4px}.bmeta>b{color:var(--acc)}.bmeta .on{color:var(--acc);font-weight:600}
+.biz-h .goal i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+.later-h{display:block;width:100%;text-align:left;font-size:14px;font-weight:600;color:var(--mut);padding:12px 4px;border-top:1px dashed var(--ln);margin:6px 0 90px}.later-h.open{margin-bottom:6px}
 .sstrip{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 2px;scrollbar-width:none}
 .sp{display:flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap;border:1px solid var(--ln);border-radius:99px;padding:3px 10px 3px 3px;color:var(--mut)}
 .sp i{font-style:normal;font-size:10.5px;font-weight:700;min-width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#f1f0eb}
@@ -682,7 +685,7 @@ function pathsHtml(){const no=seqNo(),ord=Object.fromEntries(ideaSeq().map((i,n)
     ${st.length?`<ol class="stages">${st.map((i,k)=>stageLi(i,k,st.length,p,no)).join('')}</ol>`:'<p class="pstory">No stages yet — open a business and choose this path under “Growth path”.</p>'}</section>`}).join('')
    +(solo.length?`<section class="solo"><h3>Standalone businesses</h3><p>In the shortlist but not part of a growth path.</p><ol class="stages">${solo.map((i,k)=>stageLi(i,k,solo.length,null,no)).join('')}</ol></section>`:'')
    +`<button class="btn soft paths-add" data-newpath>+ New growth path</button>`}
-function newPath(cb){const name=prompt('Business name (a growth path — it can grow in stages later):');if(!name||!name.trim())return;const goal=prompt('End goal — what should it become?','')||'';
+function newPath(cb){const name=prompt('Name of the growth path (e.g. the business it grows from):');if(!name||!name.trim())return;const goal=prompt('End goal — what should it become?','')||'';
   const cols=['#1f6f5c','#b7791f','#3b6ea8','#8a4fb0','#c0504d','#5f8a3a','#a0782c','#5d6470'];const p={id:uid(),name:name.trim(),goal:goal.trim(),story:'',color:cols[S.paths.length%cols.length],stages:[]};S.paths.push(p);save();if(cb)cb(p);render()}
 function pathsClick(e){
   if(e.target.closest('[data-newpath]'))return newPath();
@@ -696,24 +699,28 @@ const bizGroups=()=>{const inAny=new Set(S.paths.flatMap(p=>p.stages)),ord=Objec
   return g.sort((a,b)=>Math.min(...a.st.map(i=>ord[i.id]??999))-Math.min(...b.st.map(i=>ord[i.id]??999)))};
 let bizOpen={};
 const incNow=(i,sim,T)=>sim.st[i.id]!=null?incAt(i,T,sim.st[i.id]):0;
-function bizCard(g,sim,no){const T=nowM(),st=g.st,n=st.length,on=st.filter(unlocked),cur=on.length?on[on.length-1]:st[0],nx=st.find(i=>inPlan(i)&&!unlocked(i));
-  const inv=on.reduce((a,i)=>a+(+i.capital||0),0),incN=st.reduce((a,i)=>a+incNow(i,sim,T),0),incGoal=st.filter(inPlan).reduce((a,i)=>a+(+i.income||0),0),toGoal=st.filter(i=>inPlan(i)&&!unlocked(i)).reduce((a,i)=>a+(+i.capital||0),0);
-  const all=st.flatMap(i=>i.ms.map(m=>({m,i}))),open=all.filter(x=>!x.m.done).sort((a,b)=>(a.m.date||'9999').localeCompare(b.m.date||'9999')),done=all.filter(x=>x.m.done),ex=bizOpen[g.id];
+let laterOpen=false;
+function bizCard(i,no){const po=pathOf(i),col=po?po.p.color:'#9a978d',st=unlocked(i)?'on':!inPlan(i)?'later':'lock',t=startM(i);
+  const open=i.ms.filter(m=>!m.done).sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999')),done=i.ms.filter(m=>m.done),ex=bizOpen[i.id];
   const show=ex?[...open,...done]:open.slice(0,5),more=open.length-5;
-  const row=({m,i})=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-i="${i.id}" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}${n>1?`<button class="rt" data-open="${i.id}">${esc(i.title.length>26?i.title.slice(0,24)+'…':i.title)}</button>`:''}</span></label>${m.date?`<small>${fmt(m.date)}</small>`:''}</li>`;
-  return `<div class="idea biz" data-id="${cur.id}" style="--pc:${g.color}"><div class="biz-h"><div><h3>${esc(g.name)}</h3>${g.goal?`<p class="goal">🏁 ${esc(g.goal)}</p>`:''}</div><button class="lnk" data-open="${cur.id}">Detail →</button></div>
-   <div class="sstrip">${st.map((i,k)=>{const s=unlocked(i)?'on':!inPlan(i)?'later':i===nx?'next':'lock';return`<button data-open="${i.id}" class="sp ${s}" title="${esc(i.title)}"><i>${s==='on'?'✓':s==='lock'||s==='later'?'🔒':k+1}</i>${esc(i.title.length>22?i.title.slice(0,20)+'…':i.title)}</button>`}).join('')}</div>
-   <div class="tgt-h"><span>${ex?'All targets':'Next deadlines'}</span><b>${done.length}/${all.length} done</b></div>
-   ${show.length?`<ul class="tgt">${show.map(row).join('')}</ul>`:'<p class="none">All targets done 🎉 — add the next one below.</p>'}
-   ${more>0||done.length?`<button class="lnk more" data-more="${g.id}">${ex?'Show only the next 5':`${more>0?'+'+more+' more':''}${more>0&&done.length?' · ':''}${done.length?done.length+' done hidden':''} — show all`}</button>`:''}
-   <form class="tgt-add" data-add="${(nx&&!open.length?nx:cur).id}"><span>+</span><input name="t" placeholder="Add target to ${esc((cur.title||'').slice(0,28))}" autocomplete="off" enterkeyhint="done"></form></div>`}
-function rIdeas(){$('#chips').innerHTML='';const gs=bizGroups(),ms=S.ideas.flatMap(i=>i.ms),lt=ms.filter(late).length;
-  $('#ideSub').textContent=S.ideas.length?`${gs.length} businesses · ${S.ideas.length} growth stages · ${ms.filter(m=>m.done).length}/${ms.length} targets hit${lt?' · '+lt+' late':''}`:'Break each business into dated targets.';
+  const row=m=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-i="${i.id}" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}</span></label>${m.date?`<small>${fmt(m.date)}</small>`:''}</li>`;
+  return `<div class="idea biz" data-id="${i.id}" style="--pc:${col}"><div class="biz-h"><div>
+     <div class="bmeta">${no[i.id]?`<b>#${no[i.id]}</b>`:'<em class="stag later">Later</em>'}<span class="st st-${i.status}">${STATUS[i.status]}</span>${starter(i)?'<em class="stag">Starter</em>':''}<span class="${st}">${st==='on'?'✓ Unlocked':st==='later'?'Not in the shortlist':t!=null?'🔒 Starts '+blnTh(t):'🔒 Locked'}</span></div>
+     <h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${po?`<p class="goal"><i style="background:${col}"></i>${esc(po.p.name)} · stage ${po.k+1} of ${po.p.stages.length}${po.k===po.p.stages.length-1&&po.p.goal?' · 🏁 '+esc(po.p.goal):''}</p>`:''}</div>
+     <button class="lnk" data-open="${i.id}">Detail →</button></div>
+   <div class="tgt-h"><span>${ex?'All targets':'Next deadlines'}</span><b>${done.length}/${i.ms.length} done</b></div>
+   ${show.length?`<ul class="tgt">${show.map(row).join('')}</ul>`:`<p class="none">${i.ms.length?'All targets done 🎉 — add the next one below.':'No targets yet — add one below.'}</p>`}
+   ${more>0||done.length?`<button class="lnk more" data-more="${i.id}">${ex?'Show only the next 5':`${more>0?'+'+more+' more':''}${more>0&&done.length?' · ':''}${done.length?done.length+' done hidden':''} — show all`}</button>`:''}
+   <form class="tgt-add" data-add="${i.id}"><span>+</span><input name="t" placeholder="Add target" autocomplete="off" enterkeyhint="done"></form></div>`}
+function rIdeas(){$('#chips').innerHTML='';const ms=S.ideas.flatMap(i=>i.ms),lt=ms.filter(late).length,act=S.ideas.filter(i=>i.status==='jalan').length;
+  $('#ideSub').textContent=S.ideas.length?`${S.ideas.length} businesses · ${act} running · ${ms.filter(m=>m.done).length}/${ms.length} targets hit${lt?' · '+lt+' late':''}`:'Break each business into dated targets.';
   if(!S.ideas.length){$('#ideas').innerHTML=`<div class="empty"><h3>No businesses yet</h3><p>Write down one plan, then break it into dated targets.</p><button class="btn" data-new>+ Add your first business</button></div>`;return}
-  const sim=simulate(),no=seqNo();$('#ideas').innerHTML=gs.map(g=>bizCard(g,sim,no)).join('')}
+  const no=seqNo(),L=ideaSeq(),top=L.filter(inPlan),later=L.filter(i=>!inPlan(i));
+  $('#ideas').innerHTML=top.map(i=>bizCard(i,no)).join('')+(later.length?`<button class="later-h ${laterOpen?'open':''}" data-later>${laterOpen?'▾':'▸'} Later — ${later.length} businesses not in the shortlist yet</button>${laterOpen?later.map(i=>bizCard(i,no)).join(''):''}`:'')}
 $('#chips').onclick=e=>{const c=e.target.closest('[data-f]');if(c){statusF=c.dataset.f;rIdeas()}};
 $('#chips').onchange=e=>{if(e.target.id==='unitSel'){unitF=e.target.value;rIdeas()}};
 $('#ideas').onclick=e=>{const o=e.target.closest('[data-open]');if(o){e.preventDefault();return openIdea(o.dataset.open)}if(e.target.closest('[data-new]'))return newIdea();
+  if(e.target.closest('[data-later]')){laterOpen=!laterOpen;const y=scrollY;rIdeas();scrollTo(0,y);return}
   const mo=e.target.closest('[data-more]');if(mo){bizOpen[mo.dataset.more]=!bizOpen[mo.dataset.more];const y=scrollY;rIdeas();scrollTo(0,y);return}
   if(e.target.closest('[data-goplan]')){planOpen=true;view='ms';document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v==='ms'));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-ms'));render();const pl=document.querySelector('.card.plan');if(pl)pl.scrollIntoView({behavior:'smooth',block:'start'})}};
 $('#ideas').onchange=e=>{const c=e.target.closest('[data-m]');if(!c)return;const i=idea(c.dataset.i||c.closest('.idea').dataset.id),m=i.ms.find(x=>x.id===c.dataset.m);m.done=c.checked;
@@ -721,7 +728,7 @@ $('#ideas').onchange=e=>{const c=e.target.closest('[data-m]');if(!c)return;const
   if(!m.done&&i.status==='selesai')i.status='jalan';save();const y=scrollY;rIdeas();scrollTo(0,y)};
 $('#ideas').addEventListener('submit',e=>{e.preventDefault();const f=e.target,i=idea(f.dataset.add),t=f.t.value.trim();if(!t)return;i.ms.push({id:uid(),t,date:'',done:false});save();const y=scrollY;rIdeas();scrollTo(0,y);
   document.querySelector(`form[data-add="${i.id}"] input`).focus()});
-function newIdea(){newPath(p=>{const i={id:uid(),unit:'',title:p.name,why:'',status:'ide',steps:[],ms:[],created:Date.now()};S.ideas.push(i);S.bmc[i.id]=emptyBmc();p.stages.push(i.id);save();openIdea(i.id)})}
+function newIdea(){const i={id:uid(),unit:'',title:'',why:'',status:'ide',steps:[],ms:[],created:Date.now()};S.ideas.push(i);S.bmc[i.id]=emptyBmc();save();openIdea(i.id,true)}
 $('#newIdea').onclick=newIdea;
 
 /* ---------- unit dialog ---------- */
