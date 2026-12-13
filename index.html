@@ -216,7 +216,10 @@ select.chip.usel{appearance:auto;padding-right:8px;color:var(--ink);font:inherit
 .fw-center em{font-style:normal;font-weight:700;color:#b98500;font-size:13.5px;margin-bottom:6px}
 .fw-center p{margin:2px 0;font-size:12.5px;color:var(--mut);line-height:1.35}
 .fw-center p.out{color:var(--acc)}.fw-center b{color:var(--ink)}.fw-center p.out b{color:var(--acc)}
-.fw-center .fitl{margin-top:6px;font-size:11.5px}
+.fw-center .fitl{margin-top:4px;font-size:11.5px}
+.fw-center .pathl{margin-top:6px;font-size:12px;color:var(--ink);font-weight:600}.fw-center .pathl i,.fw-legend.paths i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
+.fw-legend.paths{margin-top:-4px}.fw-legend.paths i{border:0}
+.fw-pd{pointer-events:none}
 .fw-play{font-size:12.5px;color:var(--mut);padding:4px 8px;border-radius:7px;white-space:nowrap}.fw-play:hover{background:#f3f2ee}
 .fw-legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:12px;color:var(--mut);margin:2px 0 8px}
 .fw-legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
@@ -240,7 +243,7 @@ select.chip.usel{appearance:auto;padding-right:8px;color:var(--ink);font:inherit
 .yr-start button:hover{border-color:var(--acc)}
 .yr-start i{font-style:normal;font-weight:700;font-size:11px;color:var(--acc);background:var(--acc2);border-radius:6px;padding:1px 5px}
 .yr-start small{color:#b98500;font-weight:600;font-size:12px}
-@media(max-width:720px){.fw-center h3{font-size:24px}.fw-center p{font-size:15px}.fw-center small{font-size:13.5px}.fw-center em{font-size:16px}.fw-tag{font-size:13px}.fw-out{font-size:15px}.fw-center .fitl{font-size:13px}}
+@media(max-width:720px){.fw-center h3{font-size:24px}.fw-center p{font-size:15px}.fw-center small{font-size:13.5px}.fw-center em{font-size:16px}.fw-tag{font-size:13px}.fw-out{font-size:15px}.fw-center .fitl{font-size:13px}.fw-center .pathl{font-size:13.5px}}
 @media(prefers-reduced-motion:reduce){.fw-ring,.fw-halo,.fw-nextarc{animation:none}}
 /* google sheets */
 #gsDlg{border:0;border-radius:16px;padding:0;width:min(520px,calc(100vw - 24px));max-height:calc(100vh - 40px);box-shadow:0 20px 60px rgba(0,0,0,.25)}
@@ -257,6 +260,32 @@ select.chip.usel{appearance:auto;padding-right:8px;color:var(--ink);font:inherit
 .gs .links{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;border-top:1px solid var(--ln);padding-top:12px}
 .gs .links button{color:var(--mut);text-decoration:underline;font-size:13px}.gs .links .warn{color:#b3261e}
 .gs label.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:0 0 8px}.gs label.chk input{width:18px;height:18px;margin:0;accent-color:var(--acc)}
+/* growth paths */
+.bizmode{margin:0 0 12px;display:inline-flex}
+.path{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:14px 16px 8px;margin-bottom:12px;border-top:4px solid var(--pc)}
+.path-h{display:flex;gap:10px;align-items:flex-start}.path-h>div{flex:1}
+.path-h h3{margin:0;font-size:18px;letter-spacing:-.01em}
+.path-h .goal{margin:2px 0 0;font-size:13.5px;color:var(--ink)}.path-h .goal b{color:var(--pc)}
+.path-h button{font-size:12.5px;color:var(--mut);padding:4px 8px;border-radius:7px}.path-h button:hover{background:#f3f2ee}
+.pstory{font-size:13px;color:var(--mut);margin:6px 0 8px;line-height:1.45}
+.pprog{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--mut);margin-bottom:6px}.pprog .bar{flex:1;height:6px;background:#efeee9;border-radius:9px;overflow:hidden}.pprog .bar i{display:block;height:100%;background:var(--pc)}
+.stages{list-style:none;margin:0;padding:0}
+.stages li{position:relative;padding-left:0}
+.stages li::before{content:"";position:absolute;left:15px;top:0;bottom:0;width:2px;background:#e8e6df}
+.stages li:first-child::before{top:22px}.stages li:last-child::before{bottom:calc(100% - 22px)}
+.stages li.st-on::before{background:var(--pc)}
+.stages button{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:8px 0;position:relative}
+.sdot{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;background:#f6f5f1;border:2px solid #dcdad2;color:#9a978d;z-index:1}
+.st-on .sdot{background:var(--pc);border-color:var(--pc);color:#fff}
+.st-next .sdot{background:#fffaf0;border-color:#e0a100;color:#a86f00;box-shadow:0 0 0 4px #fbefd0}
+.st-later .sdot{border-style:dashed}
+.stages small{display:block;font-size:11.5px;color:var(--mut)}.stages b{display:block;font-size:14.5px;line-height:1.3}
+.stages em{display:block;font-style:normal;font-size:12.5px;color:var(--mut);margin-top:1px}
+.st-later b,.st-later em{color:var(--faint)}
+.stages li.goal b::after{content:" 🏁"}
+.stages button:hover b{color:var(--acc)}
+.paths-add{width:100%;margin:2px 0 14px}
+.solo{background:#fff;border:1px solid var(--ln);border-radius:16px;padding:12px 16px;margin-bottom:12px}.solo h3{margin:0 0 4px;font-size:16px}.solo p{margin:0 0 6px;font-size:12.5px;color:var(--mut)}
 /* planner */
 .plan{margin-bottom:10px;padding:0}
 .plan summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;gap:10px}
@@ -387,7 +416,9 @@ dialog .row{display:flex;gap:10px}dialog .row label{flex:1}
 <main>
   <section class="view on wrap" id="v-ide">
     <div class="head"><div><h1>Business</h1><p id="ideSub"></p></div><button class="btn" id="newIdea">+ Business</button></div>
+    <div class="seg bizmode" id="bizMode"><button data-bm="paths">Growth paths</button><button data-bm="list">All businesses</button></div>
     <div class="chips" id="chips"></div>
+    <div id="paths"></div>
     <div class="ideas" id="ideas"></div>
   </section>
   <section class="view wrap" id="v-ms">

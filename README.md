@@ -10,9 +10,16 @@ Starting data comes from the **Roadmap** sheet in `Roadmap.xlsx`: 39 businesses 
 - **BMC**: one business = one Business Model Canvas, as a table.
 
 ## Shortlist (top 20)
-Every business has an **ecosystem fit** score (1–5): how much it reuses what the group already has (kopiBRU outlets, the JURAGAN app & audience, Kavling/property, myKASIR).
-The shortlist = starter businesses + the best **ROI × fit** (fit ≥ 3 first). Only the shortlist is planned in the flywheel and timeline; the rest is parked under **Later**.
+Every business has an **ecosystem fit** score (1–5): how much it reuses what the group already has (kopiBRU outlets, the JURAGAN app & audience, Kavling/property, myKASIR) **and Blora's local strengths**: teak, corn & farming, cattle, and the Cepu Block oil & gas field next door.
+
+Milestone dates are set for a lean, AI-assisted team (e.g. 1,000 followers ~2 months after content starts). Planner defaults: full income after 9 months, 2 months between new businesses, 6 months after a prerequisite.
+The shortlist = the full growth paths of the starter businesses (up to their end goal) + the best **ROI × fit** for the remaining slots (fit ≥ 3 first). Only the shortlist is planned in the flywheel and timeline; the rest is parked under **Later**.
 Change the size in the planner (0 = plan everything), or force a business in/out from its details.
+
+## Growth paths
+Many businesses are stages of one business growing towards an end goal — e.g. JURAGAN starts as a finance tracker app and ends as a securities company.
+Business tab → **Growth paths** shows each path with its stages (unlocked ✓, next, locked 🔒). A stage starts after the previous stage has run for the set number of months.
+Put a business in a path and pick its stage from its details; edit or add paths from the Growth paths view.
 
 ## Flywheel
 Unlocked businesses (starters, running, or past their start date) are green and pass coins to the next one; the next business to unlock pulses amber; the rest are locked 🔒 until free cash covers their capital.
