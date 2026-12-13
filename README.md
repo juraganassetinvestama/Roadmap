@@ -5,7 +5,7 @@ Offline app (PWA, interface in English; business content — names, milestones, 
 Starting data comes from the **Roadmap** sheet in `Roadmap.xlsx`: the businesses, each with milestones and a BMC. Action items that are not businesses of their own are milestones of the business they grow: JURAGAN content and the team's WMI/CFP/CFA certifications sit in the JURAGAN app, franchising sits in kopiBRU (FMCG), and selling our own funds in the app sits in the investment manager.
 
 ## Tabs
-- **Business**: focused on ticking targets. One card per business unit (kopiBRU, Bakery, myKASIR, ERP, …), **lowest capital first** (the # still shows the funding order), with its growth path & stage and a one-line summary (capital · net income · status — edit them in **Detail**). Each card shows the **5 nearest open targets** (ticked ones are hidden — “show all” brings them back); businesses outside the shortlist are folded under **Later**.
+- **Business**: focused on ticking targets. One card per business unit (kopiBRU, Bakery, myKASIR, ERP, …), sorted by status (**Running** first, then Planned, On hold, Done) and then **lowest capital** (the # still shows the funding order), with its growth path & stage and a one-line summary (capital · net income · status — edit them in **Detail**). Each card shows the **5 nearest open targets** (ticked ones are hidden — “show all” brings them back); businesses outside the shortlist are folded under **Later**.
 - **Roadmap**: flywheel (each business's profit funds the next), **growth paths** (stages toward each end goal), the **capital & income planner**, and a year-by-year timeline 2027 → 2050 with targets vs actuals.
 - **BMC**: one business = one Business Model Canvas, as a table.
 

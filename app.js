@@ -226,9 +226,9 @@ function bizCard(i,no){const po=pathOf(i),col=po?po.p.color:'#9a978d',st=unlocke
    ${more>0||done.length?`<button class="lnk more" data-more="${i.id}">${ex?'Show only the next 5':`${more>0?'+'+more+' more':''}${more>0&&done.length?' · ':''}${done.length?done.length+' done hidden':''} — show all`}</button>`:''}
    <form class="tgt-add" data-add="${i.id}"><span>+</span><input name="t" placeholder="Add target" autocomplete="off" enterkeyhint="done"></form></div>`}
 function rIdeas(){$('#chips').innerHTML='';const ms=S.ideas.flatMap(i=>i.ms),lt=ms.filter(late).length,act=S.ideas.filter(i=>i.status==='jalan').length;
-  $('#ideSub').textContent=S.ideas.length?`${S.ideas.length} businesses · lowest capital first · ${act} running · ${ms.filter(m=>m.done).length}/${ms.length} targets hit${lt?' · '+lt+' late':''}`:'Break each business into dated targets.';
+  $('#ideSub').textContent=S.ideas.length?`${S.ideas.length} businesses · running first, then lowest capital · ${act} running · ${ms.filter(m=>m.done).length}/${ms.length} targets hit${lt?' · '+lt+' late':''}`:'Break each business into dated targets.';
   if(!S.ideas.length){$('#ideas').innerHTML=`<div class="empty"><h3>No businesses yet</h3><p>Write down one plan, then break it into dated targets.</p><button class="btn" data-new>+ Add your first business</button></div>`;return}
-  const no=seqNo(),L=ideaSeq(),byCap=(a,b)=>(+a.capital||0)-(+b.capital||0)||L.indexOf(a)-L.indexOf(b),top=L.filter(inPlan).sort(byCap),later=L.filter(i=>!inPlan(i)).sort(byCap);
+  const no=seqNo(),L=ideaSeq(),SO={jalan:0,ide:1,tunda:2,selesai:3},byCap=(a,b)=>(SO[a.status]??1)-(SO[b.status]??1)||(+a.capital||0)-(+b.capital||0)||L.indexOf(a)-L.indexOf(b),top=L.filter(inPlan).sort(byCap),later=L.filter(i=>!inPlan(i)).sort(byCap);
   $('#ideas').innerHTML=top.map(i=>bizCard(i,no)).join('')+(later.length?`<button class="later-h ${laterOpen?'open':''}" data-later>${laterOpen?'▾':'▸'} Later — ${later.length} businesses not in the shortlist yet</button>${laterOpen?later.map(i=>bizCard(i,no)).join(''):''}`:'')}
 $('#chips').onclick=e=>{const c=e.target.closest('[data-f]');if(c){statusF=c.dataset.f;rIdeas()}};
 $('#chips').onchange=e=>{if(e.target.id==='unitSel'){unitF=e.target.value;rIdeas()}};
