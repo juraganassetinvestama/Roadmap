@@ -9,7 +9,7 @@ Starting data comes from the **Roadmap** sheet in `Roadmap.xlsx`: the businesses
 - **Roadmap**: flywheel (each business's profit funds the next), **growth paths** (stages toward each end goal), the **capital & income planner**, and a year-by-year timeline 2027 → 2050 with targets vs actuals.
 - **BMC**: one business = one Business Model Canvas, as a table.
 
-## Shortlist (top 20)
+## Shortlist (top 25)
 Every business has an **ecosystem fit** score (1–5): how much it reuses what the group already has (kopiBRU outlets, the JURAGAN app & audience, Kavling/property, myKASIR) **and Blora's local strengths**: teak, corn & farming, cattle, and the Cepu Block oil & gas field next door.
 
 Milestone dates are set for a lean, AI-assisted team (e.g. 1,000 followers ~2 months after content starts). Planner defaults: full income after 9 months, 2 months between new businesses, 6 months after a prerequisite.
@@ -29,8 +29,8 @@ Each node's coloured ring = its growth path. **Tour** cycles the centre through 
 ## Capital & income planner
 Edit a business's capital, the amount **allocated now**, or monthly net income (in the planner table or in its details) and the order and dates update on their own.
 Starter businesses (capital already allocated: kopiBRU, JURAGAN, Kavling) come first; the next businesses go strictly from the smallest capital up.
-Each month, income from running businesses is added to cash; the next business in line starts when cash covers its share of the capital (the rest comes from loans/partners).
-Settings: free (unallocated) cash, loan/partner share, months to full income, months between new businesses, months after a prerequisite, and whether to fund the smallest capital or the fastest payback first.
+Each month, the net income of running businesses is saved; the next business in line **unlocks when the income saved is more than its capital** (minus what is already allocated). A business with 0 capital unlocks right away.
+Settings: shortlist size (default 25), months to full income, months between new businesses, months after a prerequisite, and whether to fund the smallest capital or the fastest payback first.
 **Running** or **Done** businesses keep their dates; **On hold** ones are skipped.
 
 ## Back up to Google Sheets

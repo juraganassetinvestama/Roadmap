@@ -495,7 +495,7 @@ const LEGACY={"units": {"u1": "Teknolog.ai — AI Company", "u41": "Consumer Goo
 <script>const KEY='bizplanner.v2',OLD='bizplanner.v1';
 const BMC=[['kp','Key Partners','Who are the key partners & suppliers?'],['ka','Key Activities','The most important things to do'],['kr','Key Resources','Main assets: people, tools, capital, brand'],['vp','Value Proposition','What problem do you solve? Why you?'],['cr','Customer Relationships','How to win & keep customers'],['ch','Channels','How you reach & sell'],['cs','Customer Segments','Who is this value for?'],['cost','Cost Structure','Biggest costs'],['rev','Revenue Streams','Where does the money come from?']];
 const STATUS={jalan:'Running',ide:'Planned',tunda:'On hold',selesai:'Done'};
-const PLAN0={from:'2027-01',cash:100e6,loan:50,ramp:9,lag:6,gap:2,prio:'modal',top:20};
+const PLAN0={from:'2027-01',cash:100e6,loan:50,ramp:9,lag:6,gap:2,prio:'modal',top:25};
 const ORDER={jalan:0,ide:1,tunda:2,selesai:3};
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -584,7 +584,9 @@ function toV10(d){if(d.v10)return d;const has=new Set(d.ideas.map(i=>i.id));
     p.stages=[...ord.filter(id=>cur.has(id)),...p.stages.filter(id=>!ord.includes(id))]});
   const m=d.paths.find(x=>x.stages.includes('i13'));if(m&&m.name==='myKASIR'){m.name='Teknolog.ai';if(m.story==='A cashier app for our own outlets grows into a full ERP sold to other businesses.')m.story='A cashier app for our own outlets grows into more AI apps (BLAJARSkill, agendas) and a full ERP sold to other businesses.'}
   d.v10=1;d.planned=1;return d}
-let S=toV10(toV9(toV8(toV7(toV6(toV5(toV4(norm(toV3(load()))))))))),view='ide',statusF='top',unitF='all',bmcIdea=null,openId=null;
+// v11: unlocking is paid by income only → re-plan once
+function toV11(d){if(d.v11)return d;if(d.plan.top===20)d.plan.top=25;d.v11=1;d.planned=1;return d}
+let S=toV11(toV10(toV9(toV8(toV7(toV6(toV5(toV4(norm(toV3(load())))))))))),view='ide',statusF='top',unitF='all',bmcIdea=null,openId=null;
 function save(){SL=null;S.updated=new Date().toISOString();try{gsAuto()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Auto-save failed — download a backup!')}}
 const idea=id=>S.ideas.find(i=>i.id===id);
 const unit=id=>S.units.find(u=>u.id===id);
@@ -619,13 +621,14 @@ const blnTh=t=>new Date(Math.floor(t/12),t%12,1).toLocaleDateString('en-GB',{mon
 function addMonths(d,k){const[y,m,dd]=d.split('-').map(Number),last=dd===new Date(y,m,0).getDate(),t=y*12+m-1+k,ny=Math.floor(t/12),nm=t%12+1,dim=new Date(ny,nm,0).getDate();
   return ny+'-'+String(nm).padStart(2,'0')+'-'+String(last?dim:Math.min(dd,dim)).padStart(2,'0')}
 const pinned=i=>i.status==='jalan'||i.status==='selesai'||i.ms.some(m=>m.done);
-const own=i=>Math.max(0,(+i.capital||0)-(+i.alloc||0))*(1-(+S.plan.loan||0)/100);
+// capital still to be paid from income (what is already allocated is paid)
+const own=i=>Math.max(0,(+i.capital||0)-(+i.alloc||0));
 const funded=i=>(+i.alloc||0)>=(+i.capital||0);
 const payback=i=>+i.income?(+i.capital||0)/+i.income:Infinity;
 const startM=i=>{const s=startOf(i)||i.start||'';return s?mIdx(s.slice(0,7)):null};
 const live=i=>i.status==='jalan'||i.status==='selesai';
 const incAt=(i,t,st)=>live(i)?(+i.income||0):st==null||t<st?0:(+i.income||0)*Math.min(1,(t-st+1)/Math.max(1,+S.plan.ramp||1));
-function simulate(){const P=S.plan,f=mIdx(P.from),st={},inc=[],ser=[];let last=-1e9;let cash=+P.cash||0;
+function simulate(){const P=S.plan,f=mIdx(P.from),st={},inc=[],ser=[];let last=-1e9;let cash=0;// cash = income saved, the only source that unlocks
   S.ideas.forEach(i=>{if(pinned(i)||i.status==='tunda'){const t=startM(i);if(t!=null){st[i.id]=t;if(i.status!=='tunda'&&!live(i)&&t>=f)last=Math.max(last,t)}}});
   const pr=P.prio==='payback'?(a,b)=>payback(a)-payback(b):(a,b)=>(+a.capital||0)-(+b.capital||0);
   const pend=S.ideas.filter(i=>!pinned(i)&&i.status!=='tunda'&&inPlan(i)).sort((a,b)=>(starter(b)-starter(a))||(funded(b)-funded(a))||pr(a,b)||(a.created||0)-(b.created||0));
@@ -818,7 +821,7 @@ const fromMn=v=>Math.round((parseFloat(String(v).replace(/[^\d.]/g,''))||0)*1e6)
 function planner(){const P=S.plan,seq=ideaSeq(),r=simulate(),at=y=>(r.inc.find(x=>x.y===y)||{}).inc,last=seq.filter(i=>i.status!=='tunda'&&inPlan(i)).map(startM).filter(x=>x!=null).sort((a,b)=>b-a)[0];
   const set=(k,l,v)=>`<label><span>${l}</span><input data-pp="${k}" value="${v}" inputmode="numeric"></label>`;
   return `<details class="card plan" ${planOpen?'open':''}><summary><div><b>Capital & income planner</b><span>Edit capital, what's already allocated, or monthly income — the order and dates shift automatically.</span></div></summary>
-  <div class="pset">${set('top','Shortlist size (0 = all)',P.top)}${set('cash','Free cash now, not allocated (Rp)',nf(P.cash))}${set('loan','Loans / partners (%)',P.loan)}${set('ramp','Months to full income',P.ramp)}${set('gap','Months between new businesses',P.gap)}${set('lag','Months after prerequisite',P.lag)}
+  <div class="pset">${set('top','Shortlist size (0 = all)',P.top)}${set('ramp','Months to full income',P.ramp)}${set('gap','Months between new businesses',P.gap)}${set('lag','Months after prerequisite',P.lag)}
     <label><span>Fund first</span><select data-pp="prio"><option value="modal" ${P.prio==='modal'?'selected':''}>Smallest capital</option><option value="payback" ${P.prio==='payback'?'selected':''}>Fastest payback</option></select></label></div>
   <div class="pkpi"><div><small>Allocated now</small><b>${rp(S.ideas.reduce((a,i)=>a+(+i.alloc||0),0))||'Rp0'}</b></div><div><small>Monthly income 2030</small><b>${rp(at(2030))||'Rp0'}</b></div><div><small>Monthly income 2040</small><b>${rp(at(2040))||'Rp0'}</b></div><div><small>Last business starts</small><b>${last!=null?blnTh(last):'—'}</b></div>${r.left.length?`<div class="warn"><small>Not funded</small><b>${r.left.length} businesses</b></div>`:''}</div>
   <div class="ptbl-w"><table class="ptbl"><thead><tr><th>#</th><th>Business</th><th>Capital<small>Rp mn</small></th><th>Allocated<small>Rp mn</small></th><th>Income/mo<small>Rp mn</small></th></tr></thead><tbody>${seq.map((i,n)=>{const t=startM(i),lp=inPlan(i),div=!lp&&n>0&&inPlan(seq[n-1])?`<tr class="pdiv"><td colspan="5">Later — not in the top ${P.top} (lower ROI × ecosystem fit)</td></tr>`:'';
@@ -848,7 +851,7 @@ const nowM=()=>mIdx(today().slice(0,7));
 const fwTime=()=>nowM();
 function fwData(T){T=T??fwTime();const L=ideaSeq().filter(inPlan),now=T===nowM();let nx=false;
   return L.map(i=>{const s=startM(i);let on=starter(i)||(s!=null&&s<=T)||(now&&unlocked(i));let st=on?'on':'lock';if(st==='lock'&&!nx){st='next';nx=true}return{i,st,yr:startOf(i).slice(0,4)}})}
-function fwAt(T){if(!fwSim)fwSim=simulate();const f=mIdx(S.plan.from),r=fwSim.ser.find(x=>x.t===T);return r||(T<f?{t:T,cash:+S.plan.cash||0,inc:S.ideas.filter(live).reduce((a,i)=>a+(+i.income||0),0)}:fwSim.ser[fwSim.ser.length-1]||{t:T,cash:0,inc:0})}
+function fwAt(T){if(!fwSim)fwSim=simulate();const f=mIdx(S.plan.from),r=fwSim.ser.find(x=>x.t===T);return r||(T<f?{t:T,cash:0,inc:S.ideas.filter(live).reduce((a,i)=>a+(+i.income||0),0)}:fwSim.ser[fwSim.ser.length-1]||{t:T,cash:0,inc:0})}
 function fwStats(){const T=fwTime(),D=fwData(T),a=fwAt(T),u=D.filter(d=>d.st==='on').length,nd=D.find(d=>d.st==='next');
   const need=nd?own(nd.i):0,pc=nd?(need?Math.min(100,Math.round(a.cash/need*100)):100):100;
   const ring=$('#fwNR');if(ring)ring.setAttribute('stroke-dasharray',`${pc} 100`);
@@ -858,8 +861,8 @@ function fwStats(){const T=fwTime(),D=fwData(T),a=fwAt(T),u=D.filter(d=>d.st==='
    <div><small>Running</small><b>${u}<i>/${D.length}</i></b><em>stages unlocked</em></div>
    <div><small>Capital in</small><b>${shortRp(capIn)||'0'}</b><em>allocated ${shortRp(alloc)||'0'}</em></div>
    <div><small>Income</small><b>${a.inc?shortRp(a.inc):'0'}<i>/mo</i></b><em>${T<=nowM()?`${S.ideas.filter(live).length} running now · `:''}${shortRp(runRate)||'0'}/mo when ramped</em></div>
-   <div><small>Free cash</small><b>${shortRp(Math.max(0,a.cash))||'0'}</b><em>start ${shortRp(+S.plan.cash||0)||'0'}</em></div>
-   <div class="fw-need">${nd?`<small>Next: <b>${esc(nd.i.title.length>40?nd.i.title.slice(0,38)+'…':nd.i.title)}</b></small><span class="bar"><i style="width:${pc}%"></i></span><em>${shortRp(Math.min(a.cash,need))||'0'} of ${shortRp(need)||'0'} own capital · ${pc}%${pc>=100?' — cash ready':''}${startM(nd.i)!=null?' · unlocks '+blnTh(startM(nd.i)):''}${S.plan.loan?` · rest from loans/partners (${S.plan.loan}%)`:''}</em>`:'<small>Every stage in the shortlist is unlocked 🎉</small>'}</div>`}
+   <div><small>Income saved</small><b>${shortRp(Math.max(0,a.cash))||'0'}</b><em>pays for the next unlock</em></div>
+   <div class="fw-need">${nd?`<small>Next: <b>${esc(nd.i.title.length>40?nd.i.title.slice(0,38)+'…':nd.i.title)}</b></small><span class="bar"><i style="width:${pc}%"></i></span><em>${need?`income ${shortRp(Math.min(a.cash,need))||'0'} of ${shortRp(need)} capital · ${pc}%${pc>=100?' — unlocked by income':''}`:'no capital needed'}${startM(nd.i)!=null?' · unlocks '+blnTh(startM(nd.i)):''}</em>`:'<small>Every stage in the shortlist is unlocked 🎉</small>'}</div>`}
 function flywheel(){fwSim=simulate();const D=fwData(),n=D.length;if(n<2)return'';const C=300,R=212,ang=k=>-Math.PI/2+k*2*Math.PI/n,pt=(a,r=R)=>[C+r*Math.cos(a),C+r*Math.sin(a)];
   const arcP=(a1,a2)=>{const[x1,y1]=pt(a1),[x2,y2]=pt(a2);return`M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 ${a2-a1>Math.PI?1:0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`};
   const u=D.filter(d=>d.st==='on').length,nk=D.findIndex(d=>d.st==='next'),all=u===n,nr=n>24?13:n>14?17:20;
@@ -895,7 +898,7 @@ function fwShow(k){const D=fwData(),n=D.length;if(!n||!$('#fwCenter'))return;k=(
   const need=own(i),when=t!=null?blnTh(t):'—';
   const tag=d.st==='on'?(starter(i)?'<span class="fw-tag on">Starter · unlocked</span>':'<span class="fw-tag on">Unlocked</span>'):d.st==='next'?'<span class="fw-tag next">Next unlock</span>':'<span class="fw-tag lock">🔒 Locked</span>';
   const line=d.st==='on'?(k===n-1?'Its profit spins the wheel again from <b>#1</b>':`Its profit helps unlock <b>#${k+2}</b> ${esc(nx.i.title.length>40?nx.i.title.slice(0,38)+'…':nx.i.title)}`)
-    :`Unlocks <b>${when}</b> — when profit from #1–#${k} builds free cash of <b>${rp(need)||'Rp0'}</b>${S.plan.loan?` (+${S.plan.loan}% loans/partners)`:''}`;
+    :`Unlocks <b>${when}</b> — when income from #1–#${k} adds up to more than its capital (<b>${rp(need)||'Rp0'}</b>)`;
   $('#fwCenter').innerHTML=`${tag}<small>#${k+1} of ${n}${i.unit?' · '+esc(uname(i.unit)):''}</small><h3 data-open="${i.id}">${esc(i.title)}</h3>
     <em>${i.capital?'Capital '+rp(i.capital):'No capital needed'}${i.income?' · '+rp(i.income)+'/mo':''}${i.income?' · ROI '+Math.round(roi(i)*100)+'%':''}</em>
     <p class="${d.st==='on'?'out':''}">${line}</p>${(()=>{const po=pathOf(i);return po?`<p class="pathl"><i style="background:${po.p.color}"></i>${esc(po.p.name)} path · stage ${po.k+1} of ${po.p.stages.length}${po.p.goal?' → '+esc(po.p.goal):''}</p>`:''})()}<p class="fitl">Ecosystem fit ${fitDots(i.fit)}</p>`}
