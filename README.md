@@ -5,8 +5,8 @@ Aplikasi offline (PWA) untuk memecah setiap **ide** menjadi **langkah** & **mile
 Data awal diambil dari sheet **Roadmap** di `Roadmap.xlsx`: 39 ide (action item), masing-masing dengan langkah, milestone & 1 BMC.
 
 ## Isi
-- **Ide**: 41 ide dengan status, unit bisnis, tujuan, langkah, dan milestone.
-- **Milestone**: semua milestone, urut waktu (terlambat, bulan ini, berikutnya, belum dijadwalkan).
+- **Roadmap**: 39 rencana dengan status, unit bisnis, langkah, dan checklist milestone bertanggal.
+- **Perjalanan**: timeline per tahun 2027 → 2050: target vs realisasi omzet, laba, aset & karyawan, plus milestone tiap tahun.
 - **BMC**: 1 ide = 1 Business Model Canvas, dalam bentuk tabel.
 - Menu ⋯: simpan/buka cadangan (.json), salin ke Google Sheets, unduh CSV, cetak.
 

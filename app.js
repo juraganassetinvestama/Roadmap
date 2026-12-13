@@ -1,6 +1,6 @@
 const KEY='bizplanner.v2',OLD='bizplanner.v1';
 const BMC=[['kp','Mitra Kunci','Siapa partner & pemasok utama?'],['ka','Aktivitas Kunci','Kegiatan terpenting agar bisnis jalan'],['kr','Sumber Daya Kunci','Aset utama: orang, alat, modal, merek'],['vp','Proposisi Nilai','Masalah apa yang kamu selesaikan? Kenapa memilihmu?'],['cr','Hubungan Pelanggan','Cara mendapatkan & menjaga pelanggan'],['ch','Saluran','Cara menjangkau & menjual'],['cs','Segmen Pelanggan','Untuk siapa nilai ini diciptakan?'],['cost','Struktur Biaya','Biaya terbesar'],['rev','Arus Pendapatan','Dari mana uang masuk?']];
-const STATUS={jalan:'Berjalan',ide:'Ide',tunda:'Ditunda',selesai:'Selesai'};
+const STATUS={jalan:'Berjalan',ide:'Rencana',tunda:'Ditunda',selesai:'Selesai'};
 const ORDER={jalan:0,ide:1,tunda:2,selesai:3};
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
@@ -21,7 +21,7 @@ function norm(d){d=d||{};d.name=d.name||'Bisnis Saya';d.units=Array.isArray(d.un
   const ids=new Set(d.units.map(u=>u.id)),bmc={};
   d.ideas.forEach(i=>{i.id=i.id||uid();i.steps=i.steps||[];i.ms=i.ms||[];i.status=STATUS[i.status]?i.status:'ide';i.title=i.title||'';i.why=i.why||'';if(!ids.has(i.unit))i.unit='';
     const b=d.bmc[i.id]||{};bmc[i.id]=Object.fromEntries(BMC.map(([k])=>[k,(Array.isArray(b[k])?b[k]:[]).map(x=>typeof x==='string'?{id:uid(),t:x}:x).filter(x=>x&&x.t)]))});
-  d.bmc=bmc;return d}
+  d.bmc=bmc;d.years=d.years&&typeof d.years==='object'?d.years:{};Object.values(d.years).forEach(y=>{y.t=y.t||{};y.r=y.r||{}});return d}
 function migrate(o){const u={id:uid(),name:'Umum'},d={name:o.name,units:[u],bmc:Object.fromEntries(BMC.map(([k])=>[k,((o.bmc||{})[k]||[]).map(n=>({id:uid(),t:n.t}))])),ideas:[]};
   const g={};(o.milestones||[]).forEach(m=>(g[m.cat||'Umum']=g[m.cat||'Umum']||[]).push(m));
   d.ideas=Object.entries(g).map(([c,ms])=>({id:uid(),unit:u.id,title:c,why:'',status:ms.every(m=>m.status==='done')?'selesai':'jalan',steps:[],ms:ms.map(m=>({id:uid(),t:m.title,date:m.due||m.start||'',done:m.status==='done'})),created:Date.now()}));return norm(d)}
@@ -60,15 +60,15 @@ function rIdeas(){if(unitF!=='all'&&unitF!==''&&!unit(unitF))unitF='all';
   $('#chips').innerHTML=[['all','Semua'],...Object.entries(STATUS)].map(([k,l])=>`<button class="chip ${statusF===k?'on':''}" data-f="${k}">${l}<b>${cnt(k)}</b></button>`).join('')
     +`<select class="chip usel" id="unitSel" aria-label="Filter unit"><option value="all">Semua unit</option>${S.units.map(u=>`<option value="${u.id}" ${unitF===u.id?'selected':''}>${esc(uname(u.id))}</option>`).join('')}${S.ideas.some(i=>!i.unit)?`<option value="" ${unitF===''?'selected':''}>Lainnya</option>`:''}</select>`;
   const act=S.ideas.filter(i=>i.status==='jalan').length,ms=S.ideas.flatMap(i=>i.ms),lt=ms.filter(late).length;
-  $('#ideSub').textContent=S.ideas.length?`${S.ideas.length} ide · ${act} berjalan · ${ms.filter(m=>m.done).length}/${ms.length} milestone tercapai${lt?' · '+lt+' terlambat':''}`:'Pecah tiap ide menjadi langkah & milestone.';
-  if(!S.ideas.length){$('#ideas').innerHTML=`<div class="empty"><h3>Belum ada ide</h3><p>Tulis satu ide, lalu pecah menjadi langkah kecil dan milestone bertanggal.</p><button class="btn" data-new>+ Tambah ide pertama</button></div>`;return}
+  $('#ideSub').textContent=S.ideas.length?`${S.ideas.length} roadmap · ${act} berjalan · ${ms.filter(m=>m.done).length}/${ms.length} milestone tercapai${lt?' · '+lt+' terlambat':''}`:'Pecah tiap roadmap menjadi langkah & milestone.';
+  if(!S.ideas.length){$('#ideas').innerHTML=`<div class="empty"><h3>Belum ada roadmap</h3><p>Tulis satu rencana, lalu pecah menjadi langkah kecil dan milestone bertanggal.</p><button class="btn" data-new>+ Tambah roadmap pertama</button></div>`;return}
   const list=sortIdeas(S.ideas.filter(i=>inU(i)&&(statusF==='all'||i.status===statusF)));
-  $('#ideas').innerHTML=list.length?list.map(card).join(''):`<div class="empty"><p style="margin:0">Tidak ada ide untuk filter ini.</p></div>`}
+  $('#ideas').innerHTML=list.length?list.map(card).join(''):`<div class="empty"><p style="margin:0">Tidak ada roadmap untuk filter ini.</p></div>`}
 $('#chips').onclick=e=>{const c=e.target.closest('[data-f]');if(c){statusF=c.dataset.f;rIdeas()}};
 $('#chips').onchange=e=>{if(e.target.id==='unitSel'){unitF=e.target.value;rIdeas()}};
 $('#ideas').onclick=e=>{const o=e.target.closest('[data-open]');if(o)return openIdea(o.dataset.open);if(e.target.closest('[data-new]'))newIdea()};
 $('#ideas').onchange=e=>{const c=e.target.closest('[data-m]');if(!c)return;const i=idea(c.closest('.idea').dataset.id),m=i.ms.find(x=>x.id===c.dataset.m);m.done=c.checked;
-  if(m.done&&i.status==='ide')i.status='jalan';if(i.ms.length&&i.ms.every(x=>x.done)&&m.done){i.status='selesai';toast('Semua target tercapai — ide ditandai Selesai 🎉')}else if(m.done)toast('Target tercapai ✓');
+  if(m.done&&i.status==='ide')i.status='jalan';if(i.ms.length&&i.ms.every(x=>x.done)&&m.done){i.status='selesai';toast('Semua target tercapai — roadmap ditandai Selesai 🎉')}else if(m.done)toast('Target tercapai ✓');
   if(!m.done&&i.status==='selesai')i.status='jalan';save();const y=scrollY;rIdeas();scrollTo(0,y)};
 $('#ideas').addEventListener('submit',e=>{e.preventDefault();const f=e.target,i=idea(f.dataset.add),t=f.t.value.trim();if(!t)return;i.ms.push({id:uid(),t,date:'',done:false});save();const y=scrollY;rIdeas();scrollTo(0,y);
   document.querySelector(`form[data-add="${i.id}"] input`).focus()});
@@ -86,7 +86,7 @@ uf.onsubmit=e=>{e.preventDefault();const v={name:uf.name.value.trim(),entity:uf.
 ['capital','alloc'].forEach(k=>uf[k].addEventListener('input',e=>{const n=toNum(e.target.value);e.target.value=n?n.toLocaleString('id-ID'):''}));
 $('#unitCancel').onclick=()=>ud.close();
 $('#unitDel').onclick=()=>{const u=unit(ud._id),n=S.ideas.filter(i=>i.unit===u.id).length;
-  if(!confirm(`Hapus unit "${u.name}"?${n?` ${n} ide di dalamnya pindah ke "Lainnya".`:''} `))return;
+  if(!confirm(`Hapus unit "${u.name}"?${n?` ${n} roadmap di dalamnya pindah ke "Lainnya".`:''} `))return;
   S.ideas.forEach(i=>{if(i.unit===u.id)i.unit=''});S.units=S.units.filter(x=>x!==u);if(unitF===u.id)unitF='all';save();ud.close();render()};
 
 /* ---------- sheet ---------- */
@@ -101,12 +101,12 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ud.open){if(!$('#m
 function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
 function rSheet(){const i=idea(openId);if(!i)return;const sp=i.steps.filter(s=>s.done).length,md=i.ms.filter(m=>m.done).length;
   $('#sheet').innerHTML=`<div class="sh-top"><button class="back" data-a="close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Kembali</button><span style="font-size:12.5px;color:var(--faint)">Tersimpan otomatis</span></div>
-  <textarea class="t-title" data-f="title" rows="1" placeholder="Nama ide, mis. Buka cabang kedua">${esc(i.title)}</textarea>
+  <textarea class="t-title" data-f="title" rows="1" placeholder="Nama roadmap, mis. Buka cabang kedua">${esc(i.title)}</textarea>
   <div class="seg">${Object.entries(STATUS).map(([k,l])=>`<button data-s="${k}" class="${i.status===k?'on':''}">${l}</button>`).join('')}</div>
   <label class="lbl">Unit bisnis</label>
   <select class="sel" data-unit>${S.units.map(u=>`<option value="${u.id}" ${i.unit===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}<option value="" ${!i.unit?'selected':''}>— Lainnya —</option><option value="__new">+ Unit baru…</option></select>
   <label class="lbl">Tujuan & catatan</label>
-  <textarea class="t-why" data-f="why" rows="2" placeholder="Kenapa ide ini penting? Mis. menambah omzet 30% tanpa menambah sewa tempat">${esc(i.why)}</textarea>
+  <textarea class="t-why" data-f="why" rows="2" placeholder="Kenapa ini penting? Mis. menambah omzet 30% tanpa menambah sewa tempat">${esc(i.why)}</textarea>
   <div class="sec"><div class="sec-h"><h4>Langkah</h4><span>${i.steps.length?sp+' dari '+i.steps.length+' selesai':'Apa saja yang harus dikerjakan?'}</span></div>
     <div class="box"><ul class="chk">${i.steps.map(s=>`<li data-k="steps" data-id="${s.id}" class="${s.done?'done':''}"><input type="checkbox" class="ck" ${s.done?'checked':''} aria-label="Selesai"><textarea class="txt" rows="1">${esc(s.t)}</textarea><button class="x" data-a="del" aria-label="Hapus">×</button></li>`).join('')}</ul>
     <form class="add" data-k="steps"><span class="plus">+</span><input name="t" placeholder="Tambah langkah, tekan Enter" enterkeyhint="done" autocomplete="off"></form></div></div>
@@ -115,7 +115,7 @@ function rSheet(){const i=idea(openId);if(!i)return;const sp=i.steps.filter(s=>s
     <form class="add" data-k="ms"><span class="plus">+</span><input name="t" placeholder="Milestone baru" autocomplete="off"><input type="date" name="date" aria-label="Tanggal target"><button class="go">Tambah</button></form></div></div>
   <div class="sec"><div class="sec-h"><h4>Business Model Canvas</h4><span>${bmcFill(i.id)} dari 9 blok terisi</span></div>
     ${bmcTable(i.id,true)}</div>
-  <button class="del-idea" data-a="delidea">Hapus ide ini</button>`;
+  <button class="del-idea" data-a="delidea">Hapus roadmap ini</button>`;
   document.querySelectorAll('#sheet textarea').forEach(grow)}
 
 const sh=$('#sheet');
@@ -127,33 +127,56 @@ sh.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.f==='titl
 sh.addEventListener('change',e=>{const i=idea(openId),t=e.target;if(!i)return;
   if(t.hasAttribute('data-unit')){if(t.value==='__new'){t.value=i.unit;editUnit(null,id=>{i.unit=id;save();rSheet()})}else{i.unit=t.value;save()}return}
   const li=t.closest('li[data-id]');if(!li)return;const it=i[li.dataset.k].find(x=>x.id===li.dataset.id);
-  if(t.classList.contains('ck')){it.done=t.checked;if(t.checked&&i.status==='ide')i.status='jalan';const p=prog(i);if(p.n&&p.d===p.n&&t.checked){i.status='selesai';toast('Semua beres — ide ditandai Selesai 🎉')}save();rSheet()}
+  if(t.classList.contains('ck')){it.done=t.checked;if(t.checked&&i.status==='ide')i.status='jalan';const p=prog(i);if(p.n&&p.d===p.n&&t.checked){i.status='selesai';toast('Semua beres — roadmap ditandai Selesai 🎉')}save();rSheet()}
   else if(t.classList.contains('dt')){it.date=t.value;save();rSheet()}
   else if(t.classList.contains('txt')&&!t.value.trim()){i[li.dataset.k]=i[li.dataset.k].filter(x=>x!==it);save();rSheet()}});
 sh.addEventListener('click',e=>{const i=idea(openId);if(!i)return;const a=e.target.closest('[data-a]'),s=e.target.closest('[data-s]');
   if(s){i.status=s.dataset.s;save();rSheet();return}if(!a)return;
   if(a.dataset.a==='close')requestClose();
   else if(a.dataset.a==='del'){const li=a.closest('li');i[li.dataset.k]=i[li.dataset.k].filter(x=>x.id!==li.dataset.id);save();rSheet()}
-  else if(a.dataset.a==='delidea'&&confirm('Hapus ide "'+(i.title||'tanpa judul')+'" beserta semua langkah & milestone-nya?')){S.ideas=S.ideas.filter(x=>x!==i);delete S.bmc[i.id];save();requestClose()}});
+  else if(a.dataset.a==='delidea'&&confirm('Hapus roadmap "'+(i.title||'tanpa judul')+'" beserta semua langkah & milestone-nya?')){S.ideas=S.ideas.filter(x=>x!==i);delete S.bmc[i.id];save();requestClose()}});
 sh.addEventListener('submit',e=>{e.preventDefault();const i=idea(openId),f=e.target,k=f.dataset.k,t=f.t.value.trim();if(!t){f.t.focus();return}
   i[k].push(k==='ms'?{id:uid(),t,date:f.date.value,done:false}:{id:uid(),t,done:false});save();rSheet();const nf=sh.querySelector(`form[data-k="${k}"]`);if(k==='ms')nf.date.value='';nf.t.focus()});
 
 /* ---------- milestones ---------- */
-function rMs(){const all=S.ideas.flatMap(i=>i.ms.map(m=>({m,i}))),t=today(),mo=t.slice(0,7);
-  if(!all.length){$('#msSub').textContent='Semua milestone dari setiap ide, urut waktu.';$('#msBody').innerHTML=`<div class="empty"><h3>Belum ada milestone</h3><p>Buka sebuah ide, lalu tambahkan milestone bertanggal.</p><button class="btn soft" onclick="document.querySelector('#nav [data-v=ide]').click()">Ke daftar ide</button></div>`;return}
-  const by=f=>all.filter(f).sort((a,b)=>(a.m.date||'9999').localeCompare(b.m.date||'9999'));
-  const G=[['Terlambat',by(x=>late(x.m)),'warn'],['Bulan ini',by(x=>!x.m.done&&x.m.date&&x.m.date>=t&&x.m.date.slice(0,7)===mo)],['Berikutnya',by(x=>!x.m.done&&x.m.date&&x.m.date.slice(0,7)>mo)]];
-  const nodate=all.filter(x=>!x.m.done&&!x.m.date),done=by(x=>x.m.done).reverse();
-  $('#msSub').textContent=`${done.length} dari ${all.length} tercapai`+(G[0][1].length?` · ${G[0][1].length} terlambat`:'')+(nodate.length?` · ${nodate.length} belum dijadwalkan`:'');
-  const row=({m,i})=>{const u=unit(i.unit);return `<li class="${late(m)?'late':''} ${m.done?'done':''}" data-i="${i.id}" data-id="${m.id}"><input type="checkbox" class="ck" ${m.done?'checked':''} aria-label="Tercapai"><div class="tx"><div>${esc(m.t)}</div><button data-open="${i.id}">${esc(i.title||'Tanpa judul')}${u?' · '+esc(uname(u.id)):''}</button></div><span class="d">${fmt(m.date)}</span></li>`};
-  const sec=([h,l,c])=>`<div class="grp ${c||''}">${h}<span>${l.length}</span></div><ul class="list">${l.map(row).join('')}</ul>`;
-  const nd=S.units.map(u=>[u,nodate.filter(x=>x.i.unit===u.id)]).concat([[null,nodate.filter(x=>!unit(x.i.unit))]]).filter(x=>x[1].length);
-  $('#msBody').innerHTML=G.filter(g=>g[1].length).map(sec).join('')
-    +(G.every(g=>!g[1].length)?`<div class="empty" style="margin-top:8px;padding:26px"><p style="margin:0">Belum ada milestone bertanggal. Buka ide dan isi tanggal targetnya.</p></div>`:'')
-    +(nodate.length?`<details class="donegrp"><summary class="grp">Belum dijadwalkan <span>${nodate.length} · tampilkan</span></summary>${nd.map(([u,l])=>`<div class="grp" style="margin-top:14px;text-transform:none;letter-spacing:0">${u?esc(u.name):'Lainnya'}<span>${l.length}</span></div><ul class="list">${l.map(row).join('')}</ul>`).join('')}</details>`:'')
-    +(done.length?`<details class="donegrp"><summary class="grp">Tercapai <span>${done.length} · tampilkan</span></summary><ul class="list">${done.map(row).join('')}</ul></details>`:'')}
-$('#msBody').onclick=e=>{const o=e.target.closest('[data-open]');if(o)openIdea(o.dataset.open)};
-$('#msBody').onchange=e=>{const li=e.target.closest('li[data-id]');if(!li)return;const i=idea(li.dataset.i),m=i.ms.find(x=>x.id===li.dataset.id);m.done=e.target.checked;if(m.done&&i.status==='ide')i.status='jalan';save();if(m.done)toast('Milestone tercapai ✓');setTimeout(rMs,250)};
+const YK=[['omzet','Omzet','Rp'],['laba','Laba bersih','Rp'],['aset','Total aset','Rp'],['emp','Karyawan','orang']];
+const nf=n=>n||n===0?(+n).toLocaleString('id-ID'):'';
+const fmtDM=d=>new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+function yearsList(){const ys=new Set(Object.keys(S.years));S.ideas.forEach(i=>i.ms.forEach(m=>m.date&&ys.add(m.date.slice(0,4))));return[...ys].sort()}
+const Y=y=>S.years[y]=S.years[y]||{t:{},r:{}};
+function bars(yrs,k,short){const W=720,H=170,pl=6,pr=6,pt=22,pb=22,n=yrs.length,bw=(W-pl-pr)/n,v=yrs.map(y=>[+((S.years[y]||{}).t||{})[k]||0,+((S.years[y]||{}).r||{})[k]||0]);
+  const mx=Math.max(1,...v.flat()),h=x=>x/mx*(H-pt-pb),cy=today().slice(0,4);
+  return `<svg viewBox="0 0 ${W} ${H}" role="img">`+yrs.map((y,j)=>{const x=pl+j*bw,[t,r]=v[j],w=Math.max(4,bw*.62),xo=x+(bw-w)/2;
+    return `<g><title>${y}: target ${short(t)}${r?' · realisasi '+short(r):''}</title><rect x="${xo}" y="${H-pb-h(t)}" width="${w}" height="${Math.max(h(t),t?1:0)}" rx="3" fill="${y===cy?'#9fcfbe':'#d5e9e1'}"/>${r?`<rect x="${xo+w*.22}" y="${H-pb-h(r)}" width="${w*.56}" height="${h(r)}" rx="2" fill="#1f6f5c"/>`:''}
+    ${(j===n-1||j%Math.ceil(n/6)===0)&&t?`<text x="${x+bw/2}" y="${H-pb-h(t)-6}" text-anchor="middle" font-size="11" fill="#76756f">${short(t)}</text>`:''}
+    <text x="${x+bw/2}" y="${H-6}" text-anchor="middle" font-size="10.5" fill="${y===cy?'#1d1d1b':'#a9a8a1'}" font-weight="${y===cy?700:400}">'${y.slice(2)}</text></g>`}).join('')+'</svg>'}
+const shortRp=n=>n>=1e12?(Math.round(n/1e11)/10).toLocaleString('id-ID')+' T':n>=1e9?(Math.round(n/1e8)/10).toLocaleString('id-ID')+' M':n>=1e6?Math.round(n/1e6)+' jt':nf(n);
+function rMs(){const yrs=yearsList(),all=S.ideas.flatMap(i=>i.ms.map(m=>({m,i}))),cy=today().slice(0,4);
+  $('#msSub').textContent=yrs.length?`${yrs[0]} → ${yrs[yrs.length-1]} · ${all.filter(x=>x.m.done).length}/${all.length} milestone tercapai`:'Isi target tahunan & tanggal milestone untuk melihat perjalananmu.';
+  const first={};S.ideas.forEach(i=>i.ms.forEach(m=>{if(m.date){const k=i.unit||'';if(!first[k]||m.date<first[k])first[k]=m.date}}));
+  const nodate=all.filter(x=>!x.m.date);
+  const row=({m,i})=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-i="${i.id}" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}<button class="rt" data-open="${i.id}">${esc(i.title)}</button></span></label>${m.date?`<small>${fmtDM(m.date)}</small>`:''}</li>`;
+  $('#msBody').innerHTML=(yrs.length?`<div class="charts"><div class="card"><div class="ch-h"><b>Omzet</b><span><i class="lg t"></i>Target <i class="lg r"></i>Realisasi</span></div>${bars(yrs,'omzet',shortRp)}</div>
+    <div class="card"><div class="ch-h"><b>Karyawan</b><span>orang</span></div>${bars(yrs,'emp',nf)}</div></div>
+    <div class="chips ynav">${yrs.map(y=>`<a class="chip ${y===cy?'on':''}" href="#y${y}">${y}</a>`).join('')}</div>`:'')
+  +yrs.map((y,n)=>{const yd=Y(y),list=all.filter(x=>x.m.date&&x.m.date.slice(0,4)===y).sort((a,b)=>a.m.date.localeCompare(b.m.date)),dn=list.filter(x=>x.m.done).length;
+    const starts=S.units.filter(u=>(first[u.id]||'').slice(0,4)===y);
+    return `<section class="yr ${y===cy?'now':''} ${y<cy?'past':''}" id="y${y}"><div class="yr-h"><h2>${y}</h2><span>${y===cy?'Tahun ini · ':''}${list.length?dn+'/'+list.length+' milestone':'Visi'}</span></div>
+    ${starts.length?`<p class="yr-start">Mulai: ${starts.map(u=>`<b>${esc(uname(u.id))}</b>${u.capital?` (modal ${rp(u.capital)})`:''}`).join(', ')}</p>`:''}
+    <table class="ytbl"><thead><tr><th></th><th>Target</th><th>Realisasi</th></tr></thead><tbody>${YK.map(([k,l,u])=>{const t=yd.t[k],r=yd.r[k],pc=t&&r?Math.round(r/t*100):null;
+      return `<tr><th>${l}<small>${u}</small></th><td><input class="num" data-y="${y}" data-s="t" data-k="${k}" value="${nf(t)}" inputmode="numeric" placeholder="–"></td><td><input class="num" data-y="${y}" data-s="r" data-k="${k}" value="${nf(r)}" inputmode="numeric" placeholder="–">${pc!==null?`<em class="${pc>=100?'ok':''}">${pc}%</em>`:''}</td></tr>`}).join('')}</tbody></table>
+    ${list.length?`<ul class="tgt">${list.map(row).join('')}</ul>`:''}</section>`}).join('')
+  +`<button class="btn soft addyr" data-addyr>+ Tambah tahun</button>`
+  +(nodate.length?`<section class="yr"><div class="yr-h"><h2>Belum bertanggal</h2><span>${nodate.length} milestone</span></div><ul class="tgt">${nodate.map(row).join('')}</ul></section>`:'')}
+const mb=$('#msBody');
+mb.addEventListener('click',e=>{const o=e.target.closest('[data-open]');if(o){e.preventDefault();return openIdea(o.dataset.open)}
+  if(e.target.closest('[data-addyr]')){const ys=yearsList(),n=String(ys.length?+ys[ys.length-1]+1:+today().slice(0,4));Y(n);save();rMs();document.getElementById('y'+n).scrollIntoView({behavior:'smooth'})}
+  const a=e.target.closest('.ynav a');if(a){e.preventDefault();document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:'smooth',block:'start'})}});
+mb.addEventListener('input',e=>{const t=e.target;if(!t.classList.contains('num'))return;const n=toNum(t.value);t.value=n?n.toLocaleString('id-ID'):'';const o=Y(t.dataset.y)[t.dataset.s];if(n)o[t.dataset.k]=n;else delete o[t.dataset.k];save()});
+mb.addEventListener('change',e=>{const t=e.target,y=scrollY;
+  if(t.classList.contains('num')){rMs();scrollTo(0,y);return}
+  if(!t.dataset.m)return;const i=idea(t.dataset.i),m=i.ms.find(x=>x.id===t.dataset.m);m.done=t.checked;if(m.done&&i.status==='ide')i.status='jalan';if(!m.done&&i.status==='selesai')i.status='jalan';
+  if(m.done&&i.ms.every(x=>x.done)){i.status='selesai';toast('Semua target tercapai — roadmap ditandai Selesai 🎉')}else if(m.done)toast('Milestone tercapai ✓');save();rMs();scrollTo(0,y)});
 
 /* ---------- canvas ---------- */
 const narrow=matchMedia('(max-width:720px)');
@@ -168,9 +191,9 @@ function bmcTable(id,compact){const B=Object.fromEntries(BMC.map(([k,t,h],n)=>[k
   <tr class="bottom">${td('cost','colspan="5"')}${td('rev','colspan="5"')}</tr></tbody></table>`}
 function growCells(root){root.querySelectorAll('textarea.cell').forEach(grow)}
 function rBmc(){if(!idea(bmcIdea))bmcIdea=(ideaSorted()[0]||{}).id||null;
-  if(!bmcIdea){$('#bmcChips').innerHTML='';$('#bmc').innerHTML=`<div class="empty"><h3>Belum ada ide</h3><p>Buat ide dulu, lalu isi BMC-nya.</p></div>`;return}
+  if(!bmcIdea){$('#bmcChips').innerHTML='';$('#bmc').innerHTML=`<div class="empty"><h3>Belum ada roadmap</h3><p>Buat roadmap dulu, lalu isi BMC-nya.</p></div>`;return}
   const i=idea(bmcIdea),u=unit(i.unit);
-  $('#bmcChips').innerHTML=`<div class="pick"><select class="sel" id="bmcSel" aria-label="Pilih ide">${ideaOptions(bmcIdea)}</select><button class="btn soft" data-open="${i.id}">Langkah & milestone</button></div>`;
+  $('#bmcChips').innerHTML=`<div class="pick"><select class="sel" id="bmcSel" aria-label="Pilih roadmap">${ideaOptions(bmcIdea)}</select><button class="btn soft" data-open="${i.id}">Langkah & milestone</button></div>`;
   $('#bmc').innerHTML=`<div class="bmc-title"><h2>${esc(i.title||'Tanpa judul')}</h2>${u?`<span>${esc(u.name)}${u.entity?' · '+esc(u.entity):''}</span>`:''}</div>`+bmcTable(i.id,narrow.matches);growCells($('#bmc'))}
 narrow.addEventListener('change',()=>{if(view==='bmc')rBmc();if(openId)rSheet()});
 $('#bmcChips').onchange=e=>{if(e.target.id==='bmcSel'){bmcIdea=e.target.value;rBmc()}};
@@ -186,7 +209,7 @@ document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
 async function copy(t){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}}
 const slug=()=>(S.name||'bisnis').replace(/[^\w-]+/g,'_')+'_'+today();
-function planRows(){const r=[['Unit','Entitas','Ide','Status ide','Jenis','Item','Tanggal target','Selesai']];
+function planRows(){const r=[['Unit','Entitas','Roadmap','Status','Jenis','Item','Tanggal target','Selesai']];
   S.ideas.forEach(i=>{const u=unit(i.unit)||{},base=[u.name||'Lainnya',u.entity||'',i.title,STATUS[i.status]];if(!i.steps.length&&!i.ms.length)r.push([...base,'','','','']);
     i.steps.forEach(s=>r.push([...base,'Langkah',s.t,'',s.done?'Ya':'Belum']));sortMs(i.ms).forEach(m=>r.push([...base,'Milestone',m.t,m.date||'',m.done?'Ya':'Belum']))});return r}
 const tsv=r=>r.map(x=>x.map(v=>String(v??'').replace(/[\t\n\r]+/g,' ')).join('\t')).join('\n');
@@ -197,11 +220,12 @@ const M={
   backup:()=>{dl('BizPlanner_'+slug()+'.json',JSON.stringify(S,null,2),'application/json');toast('Cadangan diunduh')},
   restore:()=>$('#file').click(),
   copyPlan:async()=>{await copy(tsv(planRows()));toast('Tersalin. Tempel di sel A1 Google Sheets')},
-  copyBmc:async()=>{await copy(tsv([['Ide','Unit',...BMC.map(b=>b[1])],...ideaSorted().map(i=>[i.title,uname(i.unit),...BMC.map(([k])=>((S.bmc[i.id]||{})[k]||[]).map(x=>'• '+x.t).join('  '))])]));toast('Canvas tersalin. Tempel di Google Sheets')},
+  copyBmc:async()=>{await copy(tsv([['Roadmap','Unit',...BMC.map(b=>b[1])],...ideaSorted().map(i=>[i.title,uname(i.unit),...BMC.map(([k])=>((S.bmc[i.id]||{})[k]||[]).map(x=>'• '+x.t).join('  '))])]));toast('Canvas tersalin. Tempel di Google Sheets')},
+  copyYears:async()=>{await copy(tsv([['Tahun',...YK.flatMap(([,l])=>[l+' target',l+' realisasi'])],...yearsList().map(y=>[y,...YK.flatMap(([k])=>[(Y(y).t[k]||''),(Y(y).r[k]||'')])])]));toast('Target tahunan tersalin. Tempel di Google Sheets')},
   csv:()=>dl('Rencana_'+slug()+'.csv',csv(planRows()),'text/csv'),
   print:()=>setTimeout(print,100),
   seed:()=>{if(typeof SEED!=='undefined'&&confirm('Ganti semua data dengan data awal dari Roadmap.xlsx? Perubahanmu akan hilang.')){S=norm(JSON.parse(JSON.stringify(SEED)));save();render();toast('Data awal dimuat')}},
-  reset:()=>{if(confirm('Hapus SEMUA ide, milestone, dan canvas? Sebaiknya simpan cadangan dulu.')){S=norm({});save();render();toast('Data dihapus')}}};
+  reset:()=>{if(confirm('Hapus SEMUA roadmap, milestone, dan canvas? Sebaiknya simpan cadangan dulu.')){S=norm({});save();render();toast('Data dihapus')}}};
 menu.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;menu.hidden=true;M[b.dataset.m]()};
 $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const d=JSON.parse(await f.text());const n=d.ideas?norm(d):d.milestones||d.bmc?migrate(d):null;if(!n)throw 0;
