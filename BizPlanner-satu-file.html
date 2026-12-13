@@ -227,13 +227,7 @@ select.chip.usel{appearance:auto;padding-right:8px;color:var(--ink);font:inherit
 .fw-need{background:#fdf6e3!important}.fw-need .bar{display:block;height:7px;border-radius:9px;background:#f1e3bb;margin:5px 0 3px;overflow:hidden}.fw-need .bar i{display:block;height:100%;background:linear-gradient(90deg,#f5c542,#d99a00);border-radius:9px;transition:width .15s}
 .fw-need em{font-style:normal;font-size:11.5px;color:#8a5a00;font-variant-numeric:tabular-nums}
 .fw-nr{fill:none;stroke:#e0a100;stroke-width:4;stroke-linecap:round;transition:stroke-dasharray .15s}
-.fw-scrub{display:flex;align-items:center;gap:10px;margin:10px 0 0;flex-wrap:wrap}
-.fw-scrub input{flex:1;min-width:140px;accent-color:#1f6f5c}
-.fw-scrub span{font-weight:700;font-size:14px;min-width:92px;font-variant-numeric:tabular-nums}
-.fw-tbtn{background:var(--acc);color:#fff;font-weight:700;font-size:13.5px;padding:8px 14px;border-radius:99px;white-space:nowrap}
-.fw-today{font-size:12.5px;color:var(--acc);padding:4px 8px;border-radius:7px}
-@media(max-width:620px){.fw-stats{grid-template-columns:repeat(2,1fr)}.fw-scrub input{order:3;flex-basis:100%}}
-
+@media(max-width:620px){.fw-stats{grid-template-columns:repeat(2,1fr)}
 .fw-play{font-size:12.5px;color:var(--mut);padding:4px 8px;border-radius:7px;white-space:nowrap}.fw-play:hover{background:#f3f2ee}
 .fw-legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:12px;color:var(--mut);margin:2px 0 8px}
 .fw-legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
@@ -430,12 +424,7 @@ dialog .row{display:flex;gap:10px}dialog .row label{flex:1}
 .biz-h{display:flex;align-items:flex-start;gap:8px;padding:14px 16px 0}.biz-h>div{flex:1}.biz-h h3{margin:0;font-size:18px;letter-spacing:-.01em}.biz-h .goal{margin:2px 0 0;font-size:13px;color:var(--mut)}
 .bmeta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:12.5px;color:var(--mut);margin-bottom:4px}.bmeta>b{color:var(--acc)}.bmeta .on{color:var(--acc);font-weight:600}
 .biz-h .goal i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
-.bfin{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px 16px 2px}
-.bfin label{background:#f7f6f2;border-radius:10px;padding:6px 8px;min-width:0}.bfin small{display:block;font-size:11px;color:var(--mut)}
-.bfin span{display:flex;align-items:baseline;gap:3px}.bfin i{font-style:normal;font-size:11px;color:var(--mut)}
-.bfin input,.bfin select{font:inherit;font-weight:700;font-size:15px;width:100%;min-width:0;border:0;background:none;padding:0;color:var(--ink);font-variant-numeric:tabular-nums}
-.bfin select{font-size:13.5px;font-weight:600}.bfin input:focus{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
-@media(max-width:620px){.bfin{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:620px){.biz-h .bsum{margin:3px 0 0;font-size:13px;color:var(--mut)}
 .later-h{display:block;width:100%;text-align:left;font-size:14px;font-weight:600;color:var(--mut);padding:12px 4px;border-top:1px dashed var(--ln);margin:6px 0 90px}.later-h.open{margin-bottom:6px}
 .sstrip{display:flex;gap:6px;overflow-x:auto;padding:10px 16px 2px;scrollbar-width:none}
 .sp{display:flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap;border:1px solid var(--ln);border-radius:99px;padding:3px 10px 3px 3px;color:var(--mut)}
@@ -713,9 +702,8 @@ function bizCard(i,no){const po=pathOf(i),col=po?po.p.color:'#9a978d',st=unlocke
   const row=m=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-i="${i.id}" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}</span></label>${m.date?`<small>${fmt(m.date)}</small>`:''}</li>`;
   return `<div class="idea biz" data-id="${i.id}" style="--pc:${col}"><div class="biz-h"><div>
      <div class="bmeta">${no[i.id]?`<b>#${no[i.id]}</b>`:'<em class="stag later">Later</em>'}${starter(i)?'<em class="stag">Starter</em>':''}<span class="${st}">${st==='on'?'✓ Unlocked':st==='later'?'Not in the shortlist':t!=null?'🔒 Starts '+blnTh(t):'🔒 Locked'}</span></div>
-     <h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${po?`<p class="goal"><i style="background:${col}"></i>${esc(po.p.name)} · stage ${po.k+1} of ${po.p.stages.length}${po.k===po.p.stages.length-1&&po.p.goal?' · 🏁 '+esc(po.p.goal):''}</p>`:''}</div>
+     <h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${po?`<p class="goal"><i style="background:${col}"></i>${esc(po.p.name)} · stage ${po.k+1} of ${po.p.stages.length}${po.k===po.p.stages.length-1&&po.p.goal?' · 🏁 '+esc(po.p.goal):''}</p>`:''}<p class="bsum">${[i.capital?rp(i.capital)+' capital':'No capital needed',i.income?rp(i.income)+'/mo net':'',STATUS[i.status]].filter(Boolean).join(' · ')}</p></div>
      <button class="lnk" data-open="${i.id}">Detail →</button></div>
-   <div class="bfin"><label><small>Capital</small><span><input data-cf="capital" data-i="${i.id}" value="${mn(i.capital)}" placeholder="0" inputmode="decimal"><i>mn</i></span></label><label><small>Allocated</small><span><input data-cf="alloc" data-i="${i.id}" value="${mn(i.alloc)}" placeholder="0" inputmode="decimal"><i>mn</i></span></label><label><small>Net income</small><span><input data-cf="income" data-i="${i.id}" value="${mn(i.income)}" placeholder="0" inputmode="decimal"><i>mn/mo</i></span></label><label><small>Status</small><select data-cf="status" data-i="${i.id}">${Object.entries(STATUS).map(([k,l])=>`<option value="${k}" ${i.status===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
    <div class="tgt-h"><span>${ex?'All targets':'Next deadlines'}</span><b>${done.length}/${i.ms.length} done</b></div>
    ${show.length?`<ul class="tgt">${show.map(row).join('')}</ul>`:`<p class="none">${i.ms.length?'All targets done 🎉 — add the next one below.':'No targets yet — add one below.'}</p>`}
    ${more>0||done.length?`<button class="lnk more" data-more="${i.id}">${ex?'Show only the next 5':`${more>0?'+'+more+' more':''}${more>0&&done.length?' · ':''}${done.length?done.length+' done hidden':''} — show all`}</button>`:''}
@@ -731,8 +719,7 @@ $('#ideas').onclick=e=>{const o=e.target.closest('[data-open]');if(o){e.preventD
   if(e.target.closest('[data-later]')){laterOpen=!laterOpen;const y=scrollY;rIdeas();scrollTo(0,y);return}
   const mo=e.target.closest('[data-more]');if(mo){bizOpen[mo.dataset.more]=!bizOpen[mo.dataset.more];const y=scrollY;rIdeas();scrollTo(0,y);return}
   if(e.target.closest('[data-goplan]')){planOpen=true;view='ms';document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x.dataset.v==='ms'));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-ms'));render();const pl=document.querySelector('.card.plan');if(pl)pl.scrollIntoView({behavior:'smooth',block:'start'})}};
-$('#ideas').onchange=e=>{const f=e.target.closest('[data-cf]');if(f){const i=idea(f.dataset.i),k=f.dataset.cf;i[k]=k==='status'?f.value:fromMn(f.value);
-    if(k==='alloc'&&i.alloc>i.capital&&i.capital)i.alloc=i.capital;const y=scrollY;plannedToast(reschedule(),i);rIdeas();scrollTo(0,y);return}
+$('#ideas').onchange=e=>{
   const c=e.target.closest('[data-m]');if(!c)return;const i=idea(c.dataset.i||c.closest('.idea').dataset.id),m=i.ms.find(x=>x.id===c.dataset.m);m.done=c.checked;
   if(m.done&&i.status==='ide')i.status='jalan';if(i.ms.length&&i.ms.every(x=>x.done)&&m.done){i.status='selesai';toast('All targets hit — business marked Done 🎉')}else if(m.done)toast('Target hit ✓');
   if(!m.done&&i.status==='selesai')i.status='jalan';save();const y=scrollY;rIdeas();scrollTo(0,y)};
@@ -856,34 +843,23 @@ const shortRp=n=>n>=1e12?(Math.round(n/1e11)/10).toLocaleString('en-US')+' tn':n
 let fwStep=0,fwTimer=null,fwPaused=false;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const unlocked=i=>starter(i)||pinned(i)||(startOf(i)&&startOf(i)<=today());
-// time machine: fwT = month shown on the flywheel (null = today)
-let fwT=null,fwSim=null,fwClock=null;
+let fwSim=null;
 const nowM=()=>mIdx(today().slice(0,7));
-const fwTime=()=>fwT??nowM();
-function fwRange(){const L=ideaSeq().filter(inPlan),ss=L.map(startM).filter(x=>x!=null);const lo=Math.min(nowM(),mIdx(S.plan.from));return[lo,Math.max(lo+12,(ss.length?Math.max(...ss):lo)+6)]}
+const fwTime=()=>nowM();
 function fwData(T){T=T??fwTime();const L=ideaSeq().filter(inPlan),now=T===nowM();let nx=false;
   return L.map(i=>{const s=startM(i);let on=starter(i)||(s!=null&&s<=T)||(now&&unlocked(i));let st=on?'on':'lock';if(st==='lock'&&!nx){st='next';nx=true}return{i,st,yr:startOf(i).slice(0,4)}})}
 function fwAt(T){if(!fwSim)fwSim=simulate();const f=mIdx(S.plan.from),r=fwSim.ser.find(x=>x.t===T);return r||(T<f?{t:T,cash:+S.plan.cash||0,inc:S.ideas.filter(live).reduce((a,i)=>a+(+i.income||0),0)}:fwSim.ser[fwSim.ser.length-1]||{t:T,cash:0,inc:0})}
 function fwStats(){const T=fwTime(),D=fwData(T),a=fwAt(T),u=D.filter(d=>d.st==='on').length,nd=D.find(d=>d.st==='next');
   const need=nd?own(nd.i):0,pc=nd?(need?Math.min(100,Math.round(a.cash/need*100)):100):100;
   const ring=$('#fwNR');if(ring)ring.setAttribute('stroke-dasharray',`${pc} 100`);
-  const dl=$('#fwDate');if(dl)dl.textContent=blnTh(T)+(T===nowM()?' · today':'');const rg=$('#fwRange');if(rg&&+rg.value!==T)rg.value=T;
   const el=$('#fwStats');if(!el)return;
   const L=D.map(d=>d.i),on=D.filter(d=>d.st==='on').map(d=>d.i),capIn=on.reduce((s,i)=>s+(+i.capital||0),0),alloc=S.ideas.reduce((s,i)=>s+(+i.alloc||0),0),runRate=on.reduce((s,i)=>s+(+i.income||0),0);
-  el.innerHTML=`<div class="fw-pos"><b>Financial position · ${blnTh(T)}${T===nowM()?' (now)':''}</b><button class="lnk" data-goplan>Edit numbers →</button></div>
+  el.innerHTML=`<div class="fw-pos"><b>Financial position now · ${blnTh(T)}</b><button class="lnk" data-goplan>Edit numbers →</button></div>
    <div><small>Running</small><b>${u}<i>/${D.length}</i></b><em>stages unlocked</em></div>
    <div><small>Capital in</small><b>${shortRp(capIn)||'0'}</b><em>allocated ${shortRp(alloc)||'0'}</em></div>
    <div><small>Income</small><b>${a.inc?shortRp(a.inc):'0'}<i>/mo</i></b><em>${T<=nowM()?`${S.ideas.filter(live).length} running now · `:''}${shortRp(runRate)||'0'}/mo when ramped</em></div>
    <div><small>Free cash</small><b>${shortRp(Math.max(0,a.cash))||'0'}</b><em>start ${shortRp(+S.plan.cash||0)||'0'}</em></div>
    <div class="fw-need">${nd?`<small>Next: <b>${esc(nd.i.title.length>40?nd.i.title.slice(0,38)+'…':nd.i.title)}</b></small><span class="bar"><i style="width:${pc}%"></i></span><em>${shortRp(Math.min(a.cash,need))||'0'} of ${shortRp(need)||'0'} own capital · ${pc}%${pc>=100?' — cash ready':''}${startM(nd.i)!=null?' · unlocks '+blnTh(startM(nd.i)):''}${S.plan.loan?` · rest from loans/partners (${S.plan.loan}%)`:''}</em>`:'<small>Every stage in the shortlist is unlocked 🎉</small>'}</div>`}
-function fwRerender(){const c=document.querySelector('.card.fw');if(!c)return;const sy=scrollY;c.outerHTML=flywheel();fwShow(fwStep);fwStats();scrollTo(0,sy)}
-function fwSetT(T){const[lo,hi]=fwRange();T=Math.max(lo,Math.min(hi,T));const before=fwData().filter(d=>d.st==='on').length;fwT=T===nowM()?null:T;
-  const D=fwData(),after=D.filter(d=>d.st==='on').length;
-  if(after!==before){const k=D.findIndex(d=>d.st==='next');fwStep=after>before?Math.max(0,after-1):Math.max(0,k);fwRerender()}else fwStats()}
-function fwPlayTime(){const b=$('#fwTime');if(fwClock){clearInterval(fwClock);fwClock=null;if(b)b.textContent='▶ Play the years';return}
-  const[lo,hi]=fwRange();if(fwTime()>=hi)fwSetT(lo);fwPaused=true;clearInterval(fwTimer);const p=$('#fwPlay');if(p)p.textContent='▶ Tour';
-  if(b)b.textContent='❚❚ Pause';fwClock=setInterval(()=>{if(!$('#fwRange')||view!=='ms'){clearInterval(fwClock);fwClock=null;return}
-    if(fwTime()>=hi){clearInterval(fwClock);fwClock=null;const x=$('#fwTime');if(x)x.textContent='▶ Play the years';return}fwSetT(fwTime()+1)},reduceMotion?400:140)}
 function flywheel(){fwSim=simulate();const D=fwData(),n=D.length;if(n<2)return'';const C=300,R=212,ang=k=>-Math.PI/2+k*2*Math.PI/n,pt=(a,r=R)=>[C+r*Math.cos(a),C+r*Math.sin(a)];
   const arcP=(a1,a2)=>{const[x1,y1]=pt(a1),[x2,y2]=pt(a2);return`M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 ${a2-a1>Math.PI?1:0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`};
   const u=D.filter(d=>d.st==='on').length,nk=D.findIndex(d=>d.st==='next'),all=u===n,nr=n>24?13:n>14?17:20;
@@ -907,9 +883,8 @@ function flywheel(){fwSim=simulate();const D=fwData(),n=D.length;if(n<2)return''
       ${d.st==='lock'?`<text x="${lx}" y="${ly+4}" text-anchor="middle" class="fw-out">${k+1}</text>`:''}${d.st==='next'?`<circle id="fwNR" cx="${x}" cy="${y}" r="${nr+7}" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 ${x} ${y})" class="fw-nr"/>`:(()=>{const po=pathOf(d.i);return po?`<circle cx="${x}" cy="${y}" r="${nr+5}" fill="none" stroke="${po.p.color}" stroke-width="2.5" opacity="${d.st==='on'?.9:.45}" class="fw-pd"/>`:''})()}</g>`});
   g+=`<foreignObject x="${C-160}" y="${C-152}" width="320" height="304"><div xmlns="http://www.w3.org/1999/xhtml" class="fw-center" id="fwCenter"></div></foreignObject></svg>`;
   const nd=D[nk];
-  const[lo,hi]=fwRange(),T=fwTime();
   return `<div class="card fw"><div class="fw-head"><div><b>Flywheel</b><span>Profit from each business builds the cash that unlocks the next.</span></div><button class="fw-play" id="fwPlay" title="Cycle through the businesses">${fwPaused?'▶ Tour':'❚❚ Tour'}</button></div>
-    <div class="fw-stats" id="fwStats"></div><div class="fw-scrub"><button class="fw-tbtn" id="fwTime">${fwClock?'❚❚ Pause':'▶ Play the years'}</button><input type="range" id="fwRange" min="${lo}" max="${hi}" value="${T}" aria-label="Month shown on the flywheel"><span id="fwDate">${blnTh(T)}</span>${fwT!=null?'<button class="fw-today" id="fwToday">Today</button>':''}</div>${g}
+    <div class="fw-stats" id="fwStats"></div>${g}
 
     <div class="fw-legend"><span><i class="on"></i>Unlocked — running & funding the next</span><span><i class="next"></i>Next to unlock</span><span><i class="lock"></i>Locked until its capital is reached</span></div>${S.paths.length?`<div class="fw-legend paths">${S.paths.filter(p=>p.stages.some(x=>D.some(d=>d.i.id===x))).map(p=>`<span><i style="background:${p.color}"></i>${esc(p.name)}</span>`).join('')}</div>`:''}
     <ol class="fw-list" id="fwList">${D.map((d,k)=>`<li><button data-fw="${k}" class="${d.st}" title="${esc(d.i.title)}"><i>${d.st==='lock'?'🔒':k+1}</i>${esc(d.i.title.length>28?d.i.title.slice(0,26)+'…':d.i.title)}</button></li>`).join('')}</ol></div>`}
@@ -945,18 +920,17 @@ function rMs(){const yrs=yearsList(),all=S.ideas.filter(inPlan).flatMap(i=>i.ms.
 const mb=$('#msBody');
 mb.addEventListener('click',e=>{const fn=e.target.closest('.fw-node,[data-fw]');if(e.target.closest('#fwCenter [data-open]'))return openIdea(e.target.closest('[data-open]').dataset.open);if(fn){fwPaused=true;clearInterval(fwTimer);fwShow(+(fn.dataset.k??fn.dataset.fw));$('#fwPlay').textContent='▶ Tour';return}
   if(e.target.id==='fwPlay'){fwPaused=!fwPaused;e.target.textContent=fwPaused?'▶ Tour':'❚❚ Tour';fwStart();return}
-  if(e.target.id==='fwTime')return fwPlayTime();
   if(e.target.closest('[data-goplan]')){planOpen=true;rMs();const pl=document.querySelector('.card.plan');if(pl)pl.scrollIntoView({behavior:'smooth',block:'start'});return}
-  if(e.target.id==='fwToday'){if(fwClock)fwPlayTime();return fwSetT(nowM())}
+
   if(e.target.closest('#paths [data-newpath],#paths [data-editpath]'))return pathsClick(e);
   const o=e.target.closest('[data-open]');if(o){e.preventDefault();return openIdea(o.dataset.open)}
   if(e.target.closest('[data-addyr]')){const ys=yearsList(),n=String(ys.length?+ys[ys.length-1]+1:+today().slice(0,4));Y(n);save();rMs();document.getElementById('y'+n).scrollIntoView({behavior:'smooth'})}
   const a=e.target.closest('.ynav a');if(a){e.preventDefault();document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:'smooth',block:'start'})}});
 mb.addEventListener('toggle',e=>{if(e.target.classList.contains('plan'))planOpen=e.target.open},true);
-mb.addEventListener('input',e=>{const t=e.target;if(t.id==='fwRange'){if(fwClock)fwPlayTime();return fwSetT(+t.value)}
+mb.addEventListener('input',e=>{const t=e.target;
   if(t.hasAttribute('data-mn')){idea(t.dataset.pid)[t.dataset.pf]=fromMn(t.value);save();return}
   if(t.dataset.pf||(t.dataset.pp&&t.dataset.pp!=='prio')){const n=toNum(t.value);t.value=t.dataset.pp&&t.dataset.pp!=='cash'?String(n):nf(n);if(t.dataset.pf)idea(t.dataset.pid)[t.dataset.pf]=n;else S.plan[t.dataset.pp]=n;save();return}if(!t.classList.contains('num'))return;const n=toNum(t.value);t.value=n?n.toLocaleString('id-ID'):'';const o=Y(t.dataset.y)[t.dataset.s];if(n)o[t.dataset.k]=n;else delete o[t.dataset.k];save()});
-mb.addEventListener('change',e=>{const t=e.target,y=scrollY;if(t.id==='fwRange')return;
+mb.addEventListener('change',e=>{const t=e.target,y=scrollY;
   if(t.dataset.pf||t.dataset.pp){if(t.dataset.pp==='prio')S.plan.prio=t.value;const i=t.dataset.pid&&idea(t.dataset.pid);plannedToast(reschedule(),i);fwStep=0;keepFocus(rMs);return}
   if(t.classList.contains('num')){rMs();scrollTo(0,y);return}
   if(!t.dataset.m)return;const i=idea(t.dataset.i),m=i.ms.find(x=>x.id===t.dataset.m);m.done=t.checked;if(m.done&&i.status==='ide')i.status='jalan';if(!m.done&&i.status==='selesai')i.status='jalan';
