@@ -28,7 +28,9 @@ function migrate(o){const u={id:uid(),name:'Umum'},d={name:o.name,units:[u],bmc:
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d)return norm(d)}catch(e){}
   try{const o=JSON.parse(localStorage.getItem(OLD));if(o&&(o.milestones||[]).length)return migrate(o)}catch(e){}
   return norm(typeof SEED!=='undefined'?JSON.parse(JSON.stringify(SEED)):{})}
-let S=load(),view='ide',statusF='all',unitF='all',bmcIdea=null,openId=null;
+function upgrade(d){// replace untouched first-draft yearly targets with the realistic ones
+  const y=d.years||{};if(typeof SEED!=='undefined'&&(y['2027']||{}).t&&y['2027'].t.omzet===1.5e9&&(y['2050']||{}).t&&y['2050'].t.omzet===2.5e12){Object.entries(SEED.years).forEach(([k,v])=>{y[k]=y[k]||{t:{},r:{}};y[k].t={...v.t}});localStorage.setItem(KEY,JSON.stringify(d))}return d}
+let S=upgrade(load()),view='ide',statusF='all',unitF='all',bmcIdea=null,openId=null;
 function save(){S.updated=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Gagal menyimpan otomatis — simpan cadangan!')}}
 const idea=id=>S.ideas.find(i=>i.id===id);
 const unit=id=>S.units.find(u=>u.id===id);
