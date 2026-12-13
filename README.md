@@ -11,7 +11,7 @@ Starting data comes from the **Roadmap** sheet in `Roadmap.xlsx`: 39 businesses 
 
 ## Capital & income planner
 Edit a business's capital, the amount **allocated now**, or monthly net income (in the planner table or in its details) and the order and dates update on their own.
-Fully allocated businesses start right away; all others go strictly from the smallest capital up.
+Starter businesses (capital already allocated: kopiBRU, JURAGAN, Kavling) come first; the next businesses go strictly from the smallest capital up.
 Each month, income from running businesses is added to cash; the next business in line starts when cash covers its share of the capital (the rest comes from loans/partners).
 Settings: free (unallocated) cash, loan/partner share, months to full income, months between new businesses, months after a prerequisite, and whether to fund the smallest capital or the fastest payback first.
 **Running** or **Done** businesses keep their dates; **On hold** ones are skipped.

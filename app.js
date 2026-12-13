@@ -55,7 +55,8 @@ const OLD_DEP={"i40":"i13","i80":"i50","i140":"i130","i151":"i130","i159":"i140"
 function toV4(d){if(d.v4)return d;const seed=typeof SEED!=='undefined'?SEED:null,sid=seed?Object.fromEntries(seed.ideas.map(i=>[i.id,i])):{};
   d.ideas.forEach(i=>{if(OLD_DEP[i.id]&&i.after===OLD_DEP[i.id])i.after='';const s=sid[i.id];if(!i.alloc&&s&&s.alloc)i.alloc=Math.min(s.alloc,i.capital||s.alloc)});
   if(d.plan&&(d.plan.cash===790e6||d.plan.cash==null))d.plan.cash=100e6;d.v4=1;d.planned=1;return d}
-let S=toV4(norm(toV3(load()))),view='ide',statusF='all',unitF='all',bmcIdea=null,openId=null;
+function toV5(d){if(d.v5)return d;d.ideas.forEach(i=>{if(i.title==='Build Coffee brand')i.title='kopiBRU';if(i.title==='Strategic land in Blora > 1,500 m² → housing cluster')i.title='Kavling Blora — strategic land > 1,500 m² → housing cluster';if(i.why==="Coffee brand as the group's cash-flow engine.")i.why="Coffee brand — the group's cash-flow engine."});d.v5=1;return d}
+let S=toV5(toV4(norm(toV3(load())))),view='ide',statusF='all',unitF='all',bmcIdea=null,openId=null;
 function save(){S.updated=new Date().toISOString();try{gsAuto()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Auto-save failed — download a backup!')}}
 const idea=id=>S.ideas.find(i=>i.id===id);
 const unit=id=>S.units.find(u=>u.id===id);
@@ -65,7 +66,9 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 const uname=id=>{const u=unit(id);return u?u.name.split(' — ')[0]:''};
 const bmcFill=id=>{const b=S.bmc[id]||{};return BMC.filter(([k])=>(b[k]||[]).length).length};
 const startOf=i=>i.ms.reduce((a,m)=>m.date&&(!a||m.date<a)?m.date:a,'')||(i.start?i.start+'-01':'');
-const ideaSeq=()=>S.ideas.slice().sort((x,y)=>(x.status==='tunda')-(y.status==='tunda')||(startOf(x)||'9999').localeCompare(startOf(y)||'9999')||(+x.capital||0)-(+y.capital||0));
+// starter businesses (capital already allocated, or already running) come first, then the rest by start month & capital
+const starter=i=>(+i.alloc||0)>0||i.status==='jalan'||i.status==='selesai';
+const ideaSeq=()=>S.ideas.slice().sort((x,y)=>(x.status==='tunda')-(y.status==='tunda')||(startOf(x)||'9999').slice(0,7).localeCompare((startOf(y)||'9999').slice(0,7))||(starter(y)-starter(x))||(+x.capital||0)-(+y.capital||0));
 /* ---------- penjadwal otomatis: modal & income ---------- */
 const mIdx=s=>{const[y,m]=s.split('-');return +y*12+(+m-1)},mStr=t=>Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');
 const blnTh=t=>new Date(Math.floor(t/12),t%12,1).toLocaleDateString('en-GB',{month:'short',year:'numeric'});
@@ -80,7 +83,7 @@ const incAt=(i,t,st)=>st==null||t<st?0:(+i.income||0)*Math.min(1,(t-st+1)/Math.m
 function simulate(){const P=S.plan,f=mIdx(P.from),st={},inc=[];let last=-1e9;let cash=+P.cash||0;
   S.ideas.forEach(i=>{if(pinned(i)||i.status==='tunda'){const t=startM(i);if(t!=null){st[i.id]=t;if(i.status!=='tunda'&&t>=f)last=Math.max(last,t)}}});
   const pr=P.prio==='payback'?(a,b)=>payback(a)-payback(b):(a,b)=>(+a.capital||0)-(+b.capital||0);
-  const pend=S.ideas.filter(i=>!pinned(i)&&i.status!=='tunda').sort((a,b)=>(funded(b)-funded(a))||pr(a,b)||(a.created||0)-(b.created||0));
+  const pend=S.ideas.filter(i=>!pinned(i)&&i.status!=='tunda').sort((a,b)=>(starter(b)-starter(a))||(funded(b)-funded(a))||pr(a,b)||(a.created||0)-(b.created||0));
   const ok=(i,t)=>{const d=i.after&&idea(i.after);return!d||d.status==='tunda'||(st[d.id]!=null&&!pend.includes(d)&&t>=st[d.id]+(+P.lag||0))};
   const run=S.ideas.filter(i=>i.status!=='tunda');
   for(let t=f;t<f+12*60;t++){cash+=run.reduce((a,i)=>a+incAt(i,t,st[i.id]),0);
@@ -110,7 +113,7 @@ function render(){$('#bizName').value=S.name;document.title=(S.name||'BizPlanner
 /* ---------- ideas ---------- */
 function card(i){const no=(card.no||{})[i.id];const st=i.steps.filter(s=>s.done).length,md=i.ms.filter(m=>m.done).length,pp=i.ms.length?Math.round(md/i.ms.length*100):0;
   return `<div class="idea" data-id="${i.id}"><button class="ihead" data-open="${i.id}"><div class="r1"><span class="st st-${i.status}">${STATUS[i.status]}</span><span class="ulab">${esc(uname(i.unit))}</span></div>
-  <div class="seqcap"><b>#${no||'–'}</b>${i.capital?`<span>Capital ${rp(i.capital)}${i.alloc?` (${funded(i)?'fully':rp(i.alloc)} allocated)`:''}</span>`:''}${startOf(i)?`<span>${i.income?rp(i.income)+'/mo · ':''}Starts ${fmt(startOf(i))}</span>`:''}</div><h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${i.why?`<p>${esc(i.why.split('\n')[0])}</p>`:''}</button>
+  <div class="seqcap"><b>#${no||'–'}</b>${starter(i)?'<em class="stag">Starter</em>':''}${i.capital?`<span>Capital ${rp(i.capital)}${i.alloc?` (${funded(i)?'fully':rp(i.alloc)} allocated)`:''}</span>`:''}${startOf(i)?`<span>${i.income?rp(i.income)+'/mo · ':''}Starts ${fmt(startOf(i))}</span>`:''}</div><h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${i.why?`<p>${esc(i.why.split('\n')[0])}</p>`:''}</button>
   <div class="tgt-h"><span>Milestone / target</span><b>${md}/${i.ms.length}</b></div>
   ${i.ms.length?`<div class="pr"><div class="bar"><i style="width:${pp}%"></i></div><span>${pp}%</span></div>`:''}
   <ul class="tgt">${sortMs(i.ms).map(m=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}</span></label>${m.date?`<small>${fmt(m.date)}</small>`:''}</li>`).join('')}</ul>
@@ -217,9 +220,9 @@ function planner(){const P=S.plan,seq=ideaSeq(),r=simulate(),at=y=>(r.inc.find(x
     <label><span>Fund first</span><select data-pp="prio"><option value="modal" ${P.prio==='modal'?'selected':''}>Smallest capital</option><option value="payback" ${P.prio==='payback'?'selected':''}>Fastest payback</option></select></label></div>
   <div class="pkpi"><div><small>Allocated now</small><b>${rp(S.ideas.reduce((a,i)=>a+(+i.alloc||0),0))||'Rp0'}</b></div><div><small>Monthly income 2030</small><b>${rp(at(2030))||'Rp0'}</b></div><div><small>Monthly income 2040</small><b>${rp(at(2040))||'Rp0'}</b></div><div><small>Last business starts</small><b>${last!=null?blnTh(last):'—'}</b></div>${r.left.length?`<div class="warn"><small>Not funded</small><b>${r.left.length} businesses</b></div>`:''}</div>
   <div class="ptbl-w"><table class="ptbl"><thead><tr><th>#</th><th>Business</th><th>Capital<small>Rp mn</small></th><th>Allocated<small>Rp mn</small></th><th>Income/mo<small>Rp mn</small></th></tr></thead><tbody>${seq.map((i,n)=>{const t=startM(i);
-    return `<tr class="${pinned(i)?'pin':''} ${i.status==='tunda'?'hold':''}"><td>${n+1}</td><td><button data-open="${i.id}">${esc(i.title||'Untitled')}</button><small>${pinned(i)?'🔒 ':''}${i.status==='tunda'?'On hold':t!=null?blnTh(t):'—'}${funded(i)?' · fully allocated':''}${i.income&&i.capital?` · payback ${Math.ceil(payback(i))} mo`:''}</small></td>
+    return `<tr class="${pinned(i)?'pin':''} ${i.status==='tunda'?'hold':''}"><td>${n+1}</td><td><button data-open="${i.id}">${esc(i.title||'Untitled')}</button><small>${pinned(i)?'🔒 ':''}${i.status==='tunda'?'On hold':t!=null?blnTh(t):'—'}${starter(i)?' · starter':''}${i.income&&i.capital?` · payback ${Math.ceil(payback(i))} mo`:''}</small></td>
     <td><input data-pf="capital" data-mn data-pid="${i.id}" value="${mn(i.capital)}" inputmode="decimal" placeholder="0" aria-label="Capital"></td><td><input data-pf="alloc" data-mn data-pid="${i.id}" value="${mn(i.alloc)}" inputmode="decimal" placeholder="0" aria-label="Allocated now"></td><td><input data-pf="income" data-mn data-pid="${i.id}" value="${mn(i.income)}" inputmode="decimal" placeholder="0" aria-label="Monthly income"></td></tr>`}).join('')}</tbody></table></div>
-  <p class="hint">Rule: fully allocated businesses start right away. The rest go strictly from smallest capital up: each month, business income is added to free cash, and the next business starts when cash covers its unallocated capital (minus the loan/partner share). Running businesses (🔒) keep their dates.</p></details>`}
+  <p class="hint">Rule: starter businesses (capital already allocated, e.g. kopiBRU, JURAGAN, Kavling) go first — fully allocated ones start right away. The next businesses go strictly from smallest capital up: each month, business income is added to free cash, and the next business starts when cash covers its unallocated capital (minus the loan/partner share). Running businesses (🔒) keep their dates.</p></details>`}
 
 /* ---------- milestones ---------- */
 const YK=[['omzet','Revenue','Rp'],['laba','Net profit','Rp'],['aset','Total assets','Rp'],['emp','Employees','people']];
