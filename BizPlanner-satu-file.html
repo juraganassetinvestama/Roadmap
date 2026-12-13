@@ -220,7 +220,7 @@ select.chip.usel{appearance:auto;padding-right:8px;color:var(--ink);font:inherit
 .fw-center .pathl{margin-top:6px;font-size:12px;color:var(--ink);font-weight:600}.fw-center .pathl i,.fw-legend.paths i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:0}
 .fw-legend.paths{margin-top:-4px}.fw-legend.paths i{border:0}
 .fw-pd{pointer-events:none}
-.fw-stats{display:grid;grid-template-columns:repeat(3,1fr) 2.2fr;gap:8px;margin:12px 0 2px}
+.fw-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 2px}.fw-pos{grid-column:1/-1;display:flex;align-items:center;background:none!important;padding:0 2px!important}.fw-stats .fw-pos>b{flex:1;font-size:14px;letter-spacing:0}.fw-stats em{display:block;font-style:normal;font-size:11.5px;color:var(--mut);margin-top:1px}.fw-need{grid-column:1/-1}
 .fw-stats>div{background:#f7f6f2;border-radius:12px;padding:8px 10px;min-width:0}
 .fw-stats small{display:block;font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fw-stats small b{color:var(--ink)}
 .fw-stats>div>b{font-size:19px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.fw-stats b i{font-style:normal;font-size:12px;font-weight:500;color:var(--mut)}
@@ -232,7 +232,7 @@ select.chip.usel{appearance:auto;padding-right:8px;color:var(--ink);font:inherit
 .fw-scrub span{font-weight:700;font-size:14px;min-width:92px;font-variant-numeric:tabular-nums}
 .fw-tbtn{background:var(--acc);color:#fff;font-weight:700;font-size:13.5px;padding:8px 14px;border-radius:99px;white-space:nowrap}
 .fw-today{font-size:12.5px;color:var(--acc);padding:4px 8px;border-radius:7px}
-@media(max-width:620px){.fw-stats{grid-template-columns:repeat(3,1fr)}.fw-need{grid-column:1/-1}.fw-scrub input{order:3;flex-basis:100%}}
+@media(max-width:620px){.fw-stats{grid-template-columns:repeat(2,1fr)}.fw-scrub input{order:3;flex-basis:100%}}
 
 .fw-play{font-size:12.5px;color:var(--mut);padding:4px 8px;border-radius:7px;white-space:nowrap}.fw-play:hover{background:#f3f2ee}
 .fw-legend{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:center;font-size:12px;color:var(--mut);margin:2px 0 8px}
@@ -696,16 +696,6 @@ const bizGroups=()=>{const inAny=new Set(S.paths.flatMap(p=>p.stages)),ord=Objec
   return g.sort((a,b)=>Math.min(...a.st.map(i=>ord[i.id]??999))-Math.min(...b.st.map(i=>ord[i.id]??999)))};
 let bizOpen={};
 const incNow=(i,sim,T)=>sim.st[i.id]!=null?incAt(i,T,sim.st[i.id]):0;
-function finPanel(sim){const T=nowM(),f=mIdx(S.plan.from),a=sim.ser.find(x=>x.t===T)||(T<f?{cash:+S.plan.cash||0,inc:0}:{cash:0,inc:0});
-  const L=ideaSeq().filter(inPlan),un=L.filter(unlocked),alloc=S.ideas.reduce((s,i)=>s+(+i.alloc||0),0),toFund=un.reduce((s,i)=>s+Math.max(0,(+i.capital||0)-(+i.alloc||0)),0);
-  const runRate=un.reduce((s,i)=>s+(+i.income||0),0),a12=sim.ser.find(x=>x.t===Math.max(T,f)+12)||{inc:0,cash:0},run12=L.filter(i=>{const t=sim.st[i.id];return starter(i)||(t!=null&&t<=Math.max(T,f)+12)}).length;
-  const nx=L.find(i=>!unlocked(i)),need=nx?own(nx):0,pc=nx?(need?Math.min(100,Math.round(a.cash/need*100)):100):100;
-  return `<section class="card fin"><div class="fin-h"><b>Financial position now</b><span>${blnTh(T)} · calculated from capital, allocations & income</span><button class="lnk" data-goplan>Edit numbers →</button></div>
-  <div class="fin-g"><div><small>Free cash</small><b>${shortRp(a.cash)||'Rp0'}</b><em>start cash ${shortRp(+S.plan.cash||0)||'0'}</em></div>
-   <div><small>Capital allocated</small><b>${shortRp(alloc)||'Rp0'}</b><em>${toFund?shortRp(toFund)+' still to fund':'fully funded'}</em></div>
-   <div><small>Income now</small><b>${shortRp(a.inc)||'0'}<i>/mo</i></b><em>run-rate ${shortRp(runRate)||'0'}/mo when ramped</em></div>
-   <div><small>In 12 months</small><b>${shortRp(a12.inc)||'0'}<i>/mo</i></b><em>${run12} stages running · cash ${shortRp(Math.max(0,a12.cash))||'0'}</em></div></div>
-  ${nx?`<div class="fin-n"><small>Next to unlock: <b>${esc(nx.title)}</b>${startM(nx)!=null?' · '+blnTh(startM(nx)):''}</small><span class="bar"><i style="width:${pc}%"></i></span><em>${shortRp(Math.min(a.cash,need))||'Rp0'} of ${shortRp(need)||'Rp0'} own capital${pc>=100?' — cash is ready, it starts as soon as the gap between new businesses passes':` (${pc}%)`}${S.plan.loan?` · rest from loans/partners (${S.plan.loan}%)`:''}</em></div>`:''}</section>`}
 function bizCard(g,sim,no){const T=nowM(),st=g.st,n=st.length,on=st.filter(unlocked),cur=on.length?on[on.length-1]:st[0],nx=st.find(i=>inPlan(i)&&!unlocked(i));
   const inv=on.reduce((a,i)=>a+(+i.capital||0),0),incN=st.reduce((a,i)=>a+incNow(i,sim,T),0),incGoal=st.filter(inPlan).reduce((a,i)=>a+(+i.income||0),0),toGoal=st.filter(i=>inPlan(i)&&!unlocked(i)).reduce((a,i)=>a+(+i.capital||0),0);
   const all=st.flatMap(i=>i.ms.map(m=>({m,i}))),open=all.filter(x=>!x.m.done).sort((a,b)=>(a.m.date||'9999').localeCompare(b.m.date||'9999')),done=all.filter(x=>x.m.done),ex=bizOpen[g.id];
@@ -713,7 +703,6 @@ function bizCard(g,sim,no){const T=nowM(),st=g.st,n=st.length,on=st.filter(unloc
   const row=({m,i})=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-i="${i.id}" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}${n>1?`<button class="rt" data-open="${i.id}">${esc(i.title.length>26?i.title.slice(0,24)+'…':i.title)}</button>`:''}</span></label>${m.date?`<small>${fmt(m.date)}</small>`:''}</li>`;
   return `<div class="idea biz" data-id="${cur.id}" style="--pc:${g.color}"><div class="biz-h"><div><h3>${esc(g.name)}</h3>${g.goal?`<p class="goal">🏁 ${esc(g.goal)}</p>`:''}</div><button class="lnk" data-open="${cur.id}">Detail →</button></div>
    <div class="sstrip">${st.map((i,k)=>{const s=unlocked(i)?'on':!inPlan(i)?'later':i===nx?'next':'lock';return`<button data-open="${i.id}" class="sp ${s}" title="${esc(i.title)}"><i>${s==='on'?'✓':s==='lock'||s==='later'?'🔒':k+1}</i>${esc(i.title.length>22?i.title.slice(0,20)+'…':i.title)}</button>`}).join('')}</div>
-   <div class="bmoney"><div><small>Capital in</small><b>${shortRp(inv)||'—'}</b></div><div><small>Income now</small><b>${shortRp(incN)||'0'}<i>/mo</i></b></div><div><small>${nx?'Next stage':'Stages'}</small><b>${nx?shortRp(+nx.capital||0)||'—':n+'/'+n}</b>${nx&&startM(nx)!=null?`<em>${blnTh(startM(nx))}</em>`:''}</div><div><small>At goal</small><b>${shortRp(incGoal)||'—'}<i>/mo</i></b>${toGoal?`<em>${shortRp(toGoal)} to go</em>`:''}</div></div>
    <div class="tgt-h"><span>${ex?'All targets':'Next deadlines'}</span><b>${done.length}/${all.length} done</b></div>
    ${show.length?`<ul class="tgt">${show.map(row).join('')}</ul>`:'<p class="none">All targets done 🎉 — add the next one below.</p>'}
    ${more>0||done.length?`<button class="lnk more" data-more="${g.id}">${ex?'Show only the next 5':`${more>0?'+'+more+' more':''}${more>0&&done.length?' · ':''}${done.length?done.length+' done hidden':''} — show all`}</button>`:''}
@@ -721,7 +710,7 @@ function bizCard(g,sim,no){const T=nowM(),st=g.st,n=st.length,on=st.filter(unloc
 function rIdeas(){$('#chips').innerHTML='';const gs=bizGroups(),ms=S.ideas.flatMap(i=>i.ms),lt=ms.filter(late).length;
   $('#ideSub').textContent=S.ideas.length?`${gs.length} businesses · ${S.ideas.length} growth stages · ${ms.filter(m=>m.done).length}/${ms.length} targets hit${lt?' · '+lt+' late':''}`:'Break each business into dated targets.';
   if(!S.ideas.length){$('#ideas').innerHTML=`<div class="empty"><h3>No businesses yet</h3><p>Write down one plan, then break it into dated targets.</p><button class="btn" data-new>+ Add your first business</button></div>`;return}
-  const sim=simulate(),no=seqNo();$('#ideas').innerHTML=finPanel(sim)+gs.map(g=>bizCard(g,sim,no)).join('')}
+  const sim=simulate(),no=seqNo();$('#ideas').innerHTML=gs.map(g=>bizCard(g,sim,no)).join('')}
 $('#chips').onclick=e=>{const c=e.target.closest('[data-f]');if(c){statusF=c.dataset.f;rIdeas()}};
 $('#chips').onchange=e=>{if(e.target.id==='unitSel'){unitF=e.target.value;rIdeas()}};
 $('#ideas').onclick=e=>{const o=e.target.closest('[data-open]');if(o){e.preventDefault();return openIdea(o.dataset.open)}if(e.target.closest('[data-new]'))return newIdea();
@@ -863,8 +852,13 @@ function fwStats(){const T=fwTime(),D=fwData(T),a=fwAt(T),u=D.filter(d=>d.st==='
   const ring=$('#fwNR');if(ring)ring.setAttribute('stroke-dasharray',`${pc} 100`);
   const dl=$('#fwDate');if(dl)dl.textContent=blnTh(T)+(T===nowM()?' · today':'');const rg=$('#fwRange');if(rg&&+rg.value!==T)rg.value=T;
   const el=$('#fwStats');if(!el)return;
-  el.innerHTML=`<div><small>Running</small><b>${u}<i>/${D.length}</i></b></div><div><small>Income</small><b>${a.inc?shortRp(a.inc):'0'}<i>/mo</i></b></div><div><small>Free cash</small><b>${shortRp(Math.max(0,a.cash))||'0'}</b></div>
-   <div class="fw-need">${nd?`<small>Next: <b>${esc(nd.i.title.length>34?nd.i.title.slice(0,32)+'…':nd.i.title)}</b></small><span class="bar"><i style="width:${pc}%"></i></span><em>${shortRp(Math.min(a.cash,need))} of ${shortRp(need)||'0'} · ${pc}%${startM(nd.i)!=null?' · unlocks '+blnTh(startM(nd.i)):''}</em>`:'<small>Every business in the shortlist is unlocked 🎉</small>'}</div>`}
+  const L=D.map(d=>d.i),on=D.filter(d=>d.st==='on').map(d=>d.i),capIn=on.reduce((s,i)=>s+(+i.capital||0),0),alloc=S.ideas.reduce((s,i)=>s+(+i.alloc||0),0),runRate=on.reduce((s,i)=>s+(+i.income||0),0);
+  el.innerHTML=`<div class="fw-pos"><b>Financial position · ${blnTh(T)}${T===nowM()?' (now)':''}</b><button class="lnk" data-goplan>Edit numbers →</button></div>
+   <div><small>Running</small><b>${u}<i>/${D.length}</i></b><em>stages unlocked</em></div>
+   <div><small>Capital in</small><b>${shortRp(capIn)||'0'}</b><em>allocated ${shortRp(alloc)||'0'}</em></div>
+   <div><small>Income</small><b>${a.inc?shortRp(a.inc):'0'}<i>/mo</i></b><em>${shortRp(runRate)||'0'}/mo when ramped</em></div>
+   <div><small>Free cash</small><b>${shortRp(Math.max(0,a.cash))||'0'}</b><em>start ${shortRp(+S.plan.cash||0)||'0'}</em></div>
+   <div class="fw-need">${nd?`<small>Next: <b>${esc(nd.i.title.length>40?nd.i.title.slice(0,38)+'…':nd.i.title)}</b></small><span class="bar"><i style="width:${pc}%"></i></span><em>${shortRp(Math.min(a.cash,need))||'0'} of ${shortRp(need)||'0'} own capital · ${pc}%${pc>=100?' — cash ready':''}${startM(nd.i)!=null?' · unlocks '+blnTh(startM(nd.i)):''}${S.plan.loan?` · rest from loans/partners (${S.plan.loan}%)`:''}</em>`:'<small>Every stage in the shortlist is unlocked 🎉</small>'}</div>`}
 function fwRerender(){const c=document.querySelector('.card.fw');if(!c)return;const sy=scrollY;c.outerHTML=flywheel();fwShow(fwStep);fwStats();scrollTo(0,sy)}
 function fwSetT(T){const[lo,hi]=fwRange();T=Math.max(lo,Math.min(hi,T));const before=fwData().filter(d=>d.st==='on').length;fwT=T===nowM()?null:T;
   const D=fwData(),after=D.filter(d=>d.st==='on').length;
@@ -935,6 +929,7 @@ const mb=$('#msBody');
 mb.addEventListener('click',e=>{const fn=e.target.closest('.fw-node,[data-fw]');if(e.target.closest('#fwCenter [data-open]'))return openIdea(e.target.closest('[data-open]').dataset.open);if(fn){fwPaused=true;clearInterval(fwTimer);fwShow(+(fn.dataset.k??fn.dataset.fw));$('#fwPlay').textContent='▶ Tour';return}
   if(e.target.id==='fwPlay'){fwPaused=!fwPaused;e.target.textContent=fwPaused?'▶ Tour':'❚❚ Tour';fwStart();return}
   if(e.target.id==='fwTime')return fwPlayTime();
+  if(e.target.closest('[data-goplan]')){planOpen=true;rMs();const pl=document.querySelector('.card.plan');if(pl)pl.scrollIntoView({behavior:'smooth',block:'start'});return}
   if(e.target.id==='fwToday'){if(fwClock)fwPlayTime();return fwSetT(nowM())}
   if(e.target.closest('#paths [data-newpath],#paths [data-editpath]'))return pathsClick(e);
   const o=e.target.closest('[data-open]');if(o){e.preventDefault();return openIdea(o.dataset.open)}
