@@ -2,7 +2,7 @@
 
 Offline app (PWA) to plan every business in the JURAGAN Group: dated milestones, a capital & income plan that orders the businesses automatically, and one Business Model Canvas per business.
 
-Starting data comes from the **Roadmap** sheet in `Roadmap.xlsx`: 39 businesses (action items), each with milestones and a BMC.
+Starting data comes from the **Roadmap** sheet in `Roadmap.xlsx`: the businesses, each with milestones and a BMC. Action items that are not businesses of their own are milestones of the business they grow: JURAGAN content and the team's WMI/CFP/CFA certifications sit in the JURAGAN app, franchising sits in kopiBRU (FMCG), and selling our own funds in the app sits in the investment manager.
 
 ## Tabs
 - **Business**: the businesses in funding order (#1, #2, …), each with status, capital, monthly income, start date and its milestones / action items to tick off.

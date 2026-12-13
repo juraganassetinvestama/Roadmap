@@ -543,7 +543,17 @@ function toV8(d){if(d.v8)return d;
     }
   const pl=d.plan;if(pl.ramp===18&&pl.lag===12&&pl.gap===3){pl.ramp=9;pl.lag=6;pl.gap=2}
   d.v8=1;d.planned=1;return d}
-let S=toV8(toV7(toV6(toV5(toV4(norm(toV3(load()))))))),view='ide',statusF='top',unitF='all',bmcIdea=null,openId=null;
+// v9: action items that are not businesses of their own become milestones of the business they grow
+const MERGE9=[['i103','i93',0,'Content: '],['i114','i93',0,'Team: '],['i80','i50',6,'Franchise: '],['i365','i359',12,'App sales: ']];
+function toV9(d){if(d.v9)return d;const mi=s=>{const[y,m]=s.split('-');return +y*12+(+m-1)},st=i=>{const ds=i.ms.map(m=>m.date).filter(Boolean).sort();return ds.length?mi(ds[0]):i.start?mi(i.start):null};
+  MERGE9.forEach(([c,p,base,pre])=>{const ch=d.ideas.find(i=>i.id===c),pa=d.ideas.find(i=>i.id===p);if(!ch||!pa)return;
+    const cs=st(ch),ps=st(pa),k=cs!=null&&ps!=null?ps+base-cs:0;
+    ch.ms.forEach(m=>pa.ms.push({...m,t:m.t.toLowerCase().includes(pre.slice(0,-2).toLowerCase())?m.t:pre+m.t,date:m.date&&!m.done&&k?addMonths(m.date,k):m.date}));
+    if(ch.why&&!pa.why.includes(ch.why))pa.why=(pa.why?pa.why+'\n\n':'')+pre+ch.why;
+    d.ideas=d.ideas.filter(i=>i!==ch);delete d.bmc[c];d.paths.forEach(x=>x.stages=x.stages.filter(id=>id!==c));d.ideas.forEach(i=>{if(i.after===c)i.after=p})});
+  d.units.forEach(u=>{if(u.name==='Consumer Goods')u.name='FMCG'});
+  d.v9=1;d.planned=1;return d}
+let S=toV9(toV8(toV7(toV6(toV5(toV4(norm(toV3(load())))))))),view='ide',statusF='top',unitF='all',bmcIdea=null,openId=null;
 function save(){SL=null;S.updated=new Date().toISOString();try{gsAuto()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Auto-save failed — download a backup!')}}
 const idea=id=>S.ideas.find(i=>i.id===id);
 const unit=id=>S.units.find(u=>u.id===id);
