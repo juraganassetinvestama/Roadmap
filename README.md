@@ -22,7 +22,9 @@ Roadmap tab → **Growth paths** (below the flywheel) shows each path with its s
 Put a business in a path and pick its stage from its details; edit or add paths from that section.
 
 ## Flywheel
-Unlocked businesses (starters, running, or past their start date) are green and pass coins to the next one; the next business to unlock pulses amber; the rest are locked 🔒 until free cash covers their capital.
+A time machine for the plan. **Play the years** (or drag the slider) to watch the wheel spin up month by month: businesses unlock 🔒→✓ as free cash covers their capital.
+The stats above the wheel show, for the month shown: businesses running, monthly income, free cash, and how far the cash is towards the next unlock (also drawn as a gold ring around the next node).
+Each node's coloured ring = its growth path. **Tour** cycles the centre through the businesses; tap any node for its details. **Today** jumps back to now.
 
 ## Capital & income planner
 Edit a business's capital, the amount **allocated now**, or monthly net income (in the planner table or in its details) and the order and dates update on their own.
