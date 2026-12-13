@@ -182,6 +182,25 @@ select.chip.usel{appearance:auto;padding-right:8px;color:var(--ink);font:inherit
 .cvbtn b{margin-left:auto;color:var(--mut)}
 .mini{display:grid;grid-template-columns:repeat(5,7px);grid-template-rows:7px 7px;gap:2px;flex:none}
 .mini i{background:#e7e5df;border-radius:2px}.mini i.on{background:var(--acc)}
+/* card targets */
+.idea{padding:0;overflow:hidden}
+.idea .ihead{display:block;width:100%;text-align:left;padding:16px 16px 4px}
+.tgt-h{display:flex;justify-content:space-between;align-items:baseline;padding:10px 16px 0;font-size:12px;font-weight:650;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.tgt-h b{font-weight:600;letter-spacing:0}
+.idea .pr{margin:6px 16px 4px}
+.tgt{list-style:none;margin:4px 0 0;padding:0 8px}
+.tgt li{display:flex;align-items:flex-start;gap:8px;padding:2px 8px;border-radius:9px}
+.tgt li:hover{background:#f7f6f2}
+.tgt label{display:flex;align-items:flex-start;gap:10px;flex:1;min-width:0;cursor:pointer;padding:6px 0;font-size:14.5px;line-height:1.4}
+.tgt label .ck{margin-top:-1px}
+.tgt li.done span{color:var(--faint);text-decoration:line-through}
+.tgt small{font-size:12.5px;color:var(--mut);white-space:nowrap;padding-top:8px}
+.tgt li.late small{color:var(--warn);font-weight:600}
+.tgt-add{display:flex;align-items:center;gap:10px;padding:4px 16px 4px 16px}
+.tgt-add span{width:22px;text-align:center;color:var(--faint);font-size:19px}
+.tgt-add input{flex:1;padding:7px 0;font-size:14px}.tgt-add input::placeholder{color:var(--faint)}
+.ifoot{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--ln);margin-top:6px;padding:9px 16px;font-size:13px;color:var(--mut)}
+.ifoot button{color:var(--acc);font-weight:600;font-size:13.5px;padding:4px 6px;border-radius:7px}.ifoot button:hover{background:var(--acc2)}
 /* bmc table */
 .bmc-title{margin:4px 0 12px}.bmc-title h2{margin:0;font-size:19px;letter-spacing:-.01em}.bmc-title span{font-size:13px;color:var(--mut)}
 .bmct{width:100%;border-collapse:collapse;table-layout:fixed;background:#fff;border:1.5px solid #cfcdc5;border-radius:0}

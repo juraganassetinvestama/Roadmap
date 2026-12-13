@@ -46,11 +46,14 @@ $('#bizName').oninput=e=>{S.name=e.target.value;document.title=(S.name||'BizPlan
 function render(){$('#bizName').value=S.name;document.title=(S.name||'BizPlanner')+' · BizPlanner';({ide:rIdeas,ms:rMs,bmc:rBmc})[view]()}
 
 /* ---------- ideas ---------- */
-function card(i){const p=prog(i),nx=sortMs(i.ms.filter(m=>!m.done))[0],lt=i.ms.filter(late).length;
-  return `<button class="idea" data-open="${i.id}"><div class="r1"><span class="st st-${i.status}">${STATUS[i.status]}</span><span class="ulab">${esc(uname(i.unit))}</span></div>
-  <h3>${esc(i.title)||'<span style="color:var(--faint)">Tanpa judul</span>'}</h3>${i.why?`<p>${esc(i.why.split('\n')[0])}</p>`:''}
-  ${p.n?`<div class="pr"><div class="bar"><i style="width:${p.p}%"></i></div><span>${p.p}%</span></div>`:'<div style="height:10px"></div>'}
-  <div class="meta"><span>${i.steps.filter(s=>s.done).length}/${i.steps.length} langkah</span><span>${i.ms.filter(m=>m.done).length}/${i.ms.length} milestone</span>${lt?`<span class="late">${lt} terlambat</span>`:''}<span>Canvas ${bmcFill(i.id)}/9</span>${nx&&i.status!=='selesai'?`<span class="next">→ ${esc(nx.t)}${nx.date?' · '+fmt(nx.date):''}</span>`:''}</div></button>`}
+function card(i){const st=i.steps.filter(s=>s.done).length,md=i.ms.filter(m=>m.done).length,pp=i.ms.length?Math.round(md/i.ms.length*100):0;
+  return `<div class="idea" data-id="${i.id}"><button class="ihead" data-open="${i.id}"><div class="r1"><span class="st st-${i.status}">${STATUS[i.status]}</span><span class="ulab">${esc(uname(i.unit))}</span></div>
+  <h3>${esc(i.title)||'<span style="color:var(--faint)">Tanpa judul</span>'}</h3>${i.why?`<p>${esc(i.why.split('\n')[0])}</p>`:''}</button>
+  <div class="tgt-h"><span>Milestone / target</span><b>${md}/${i.ms.length}</b></div>
+  ${i.ms.length?`<div class="pr"><div class="bar"><i style="width:${pp}%"></i></div><span>${pp}%</span></div>`:''}
+  <ul class="tgt">${sortMs(i.ms).map(m=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}</span></label>${m.date?`<small>${fmt(m.date)}</small>`:''}</li>`).join('')}</ul>
+  <form class="tgt-add" data-add="${i.id}"><span>+</span><input name="t" placeholder="Tambah target" autocomplete="off" enterkeyhint="done"></form>
+  <div class="ifoot"><span>${st}/${i.steps.length} langkah · BMC ${bmcFill(i.id)}/9</span><button data-open="${i.id}">Detail →</button></div></div>`}
 const sortIdeas=a=>a.slice().sort((x,y)=>ORDER[x.status]-ORDER[y.status]||(x.created||0)-(y.created||0));
 function rIdeas(){if(unitF!=='all'&&unitF!==''&&!unit(unitF))unitF='all';
   const inU=i=>unitF==='all'||i.unit===unitF,cnt=k=>S.ideas.filter(i=>inU(i)&&(k==='all'||i.status===k)).length;
@@ -64,6 +67,11 @@ function rIdeas(){if(unitF!=='all'&&unitF!==''&&!unit(unitF))unitF='all';
 $('#chips').onclick=e=>{const c=e.target.closest('[data-f]');if(c){statusF=c.dataset.f;rIdeas()}};
 $('#chips').onchange=e=>{if(e.target.id==='unitSel'){unitF=e.target.value;rIdeas()}};
 $('#ideas').onclick=e=>{const o=e.target.closest('[data-open]');if(o)return openIdea(o.dataset.open);if(e.target.closest('[data-new]'))newIdea()};
+$('#ideas').onchange=e=>{const c=e.target.closest('[data-m]');if(!c)return;const i=idea(c.closest('.idea').dataset.id),m=i.ms.find(x=>x.id===c.dataset.m);m.done=c.checked;
+  if(m.done&&i.status==='ide')i.status='jalan';if(i.ms.length&&i.ms.every(x=>x.done)&&m.done){i.status='selesai';toast('Semua target tercapai — ide ditandai Selesai 🎉')}else if(m.done)toast('Target tercapai ✓');
+  if(!m.done&&i.status==='selesai')i.status='jalan';save();const y=scrollY;rIdeas();scrollTo(0,y)};
+$('#ideas').addEventListener('submit',e=>{e.preventDefault();const f=e.target,i=idea(f.dataset.add),t=f.t.value.trim();if(!t)return;i.ms.push({id:uid(),t,date:'',done:false});save();const y=scrollY;rIdeas();scrollTo(0,y);
+  document.querySelector(`form[data-add="${i.id}"] input`).focus()});
 function newIdea(){const i={id:uid(),unit:unitF!=='all'?unitF:'',title:'',why:'',status:'ide',steps:[],ms:[],created:Date.now()};S.ideas.push(i);S.bmc[i.id]=emptyBmc();save();openIdea(i.id,true)}
 $('#newIdea').onclick=newIdea;
 
@@ -103,7 +111,7 @@ function rSheet(){const i=idea(openId);if(!i)return;const sp=i.steps.filter(s=>s
     <div class="box"><ul class="chk">${i.steps.map(s=>`<li data-k="steps" data-id="${s.id}" class="${s.done?'done':''}"><input type="checkbox" class="ck" ${s.done?'checked':''} aria-label="Selesai"><textarea class="txt" rows="1">${esc(s.t)}</textarea><button class="x" data-a="del" aria-label="Hapus">×</button></li>`).join('')}</ul>
     <form class="add" data-k="steps"><span class="plus">+</span><input name="t" placeholder="Tambah langkah, tekan Enter" enterkeyhint="done" autocomplete="off"></form></div></div>
   <div class="sec"><div class="sec-h"><h4>Milestone</h4><span>${i.ms.length?md+' dari '+i.ms.length+' tercapai':'Titik pencapaian bertanggal'}</span></div>
-    <div class="box"><ul class="chk">${sortMs(i.ms).map(m=>`<li data-k="ms" data-id="${m.id}" class="${m.done?'done':''} ${late(m)?'late':''}"><input type="checkbox" class="ck round" ${m.done?'checked':''} aria-label="Tercapai"><textarea class="txt" rows="1">${esc(m.t)}</textarea><input type="date" class="dt" value="${m.date||''}" aria-label="Tanggal target"><button class="x" data-a="del" aria-label="Hapus">×</button></li>`).join('')}</ul>
+    <div class="box"><ul class="chk">${sortMs(i.ms).map(m=>`<li data-k="ms" data-id="${m.id}" class="${m.done?'done':''} ${late(m)?'late':''}"><input type="checkbox" class="ck" ${m.done?'checked':''} aria-label="Tercapai"><textarea class="txt" rows="1">${esc(m.t)}</textarea><input type="date" class="dt" value="${m.date||''}" aria-label="Tanggal target"><button class="x" data-a="del" aria-label="Hapus">×</button></li>`).join('')}</ul>
     <form class="add" data-k="ms"><span class="plus">+</span><input name="t" placeholder="Milestone baru" autocomplete="off"><input type="date" name="date" aria-label="Tanggal target"><button class="go">Tambah</button></form></div></div>
   <div class="sec"><div class="sec-h"><h4>Business Model Canvas</h4><span>${bmcFill(i.id)} dari 9 blok terisi</span></div>
     ${bmcTable(i.id,true)}</div>
@@ -137,7 +145,7 @@ function rMs(){const all=S.ideas.flatMap(i=>i.ms.map(m=>({m,i}))),t=today(),mo=t
   const G=[['Terlambat',by(x=>late(x.m)),'warn'],['Bulan ini',by(x=>!x.m.done&&x.m.date&&x.m.date>=t&&x.m.date.slice(0,7)===mo)],['Berikutnya',by(x=>!x.m.done&&x.m.date&&x.m.date.slice(0,7)>mo)]];
   const nodate=all.filter(x=>!x.m.done&&!x.m.date),done=by(x=>x.m.done).reverse();
   $('#msSub').textContent=`${done.length} dari ${all.length} tercapai`+(G[0][1].length?` · ${G[0][1].length} terlambat`:'')+(nodate.length?` · ${nodate.length} belum dijadwalkan`:'');
-  const row=({m,i})=>{const u=unit(i.unit);return `<li class="${late(m)?'late':''} ${m.done?'done':''}" data-i="${i.id}" data-id="${m.id}"><input type="checkbox" class="ck round" ${m.done?'checked':''} aria-label="Tercapai"><div class="tx"><div>${esc(m.t)}</div><button data-open="${i.id}">${esc(i.title||'Tanpa judul')}${u?' · '+esc(uname(u.id)):''}</button></div><span class="d">${fmt(m.date)}</span></li>`};
+  const row=({m,i})=>{const u=unit(i.unit);return `<li class="${late(m)?'late':''} ${m.done?'done':''}" data-i="${i.id}" data-id="${m.id}"><input type="checkbox" class="ck" ${m.done?'checked':''} aria-label="Tercapai"><div class="tx"><div>${esc(m.t)}</div><button data-open="${i.id}">${esc(i.title||'Tanpa judul')}${u?' · '+esc(uname(u.id)):''}</button></div><span class="d">${fmt(m.date)}</span></li>`};
   const sec=([h,l,c])=>`<div class="grp ${c||''}">${h}<span>${l.length}</span></div><ul class="list">${l.map(row).join('')}</ul>`;
   const nd=S.units.map(u=>[u,nodate.filter(x=>x.i.unit===u.id)]).concat([[null,nodate.filter(x=>!unit(x.i.unit))]]).filter(x=>x[1].length);
   $('#msBody').innerHTML=G.filter(g=>g[1].length).map(sec).join('')
