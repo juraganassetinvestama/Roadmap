@@ -128,7 +128,9 @@ function shortlistSet(){const N=+S.plan.top||0,live=S.ideas.filter(i=>i.status!=
   for(const x of rest){if(set.has(x.id))continue;const need=[...chainOf(x).filter(y=>y.status!=='tunda'&&y.pick!=='out'&&!set.has(y.id)),x];if(set.size+need.length<=N)need.forEach(y=>set.add(y.id));if(set.size>=N)break}
   return set}
 const inPlan=i=>(SL||(SL=shortlistSet())).has(i.id);
-const ideaSeq=()=>S.ideas.slice().sort((x,y)=>(inPlan(y)-inPlan(x))||(inPlan(x)?0:score(y)-score(x))||(x.status==='tunda')-(y.status==='tunda')||(startOf(x)||'9999').slice(0,7).localeCompare((startOf(y)||'9999').slice(0,7))||(starter(y)-starter(x))||(+x.capital||0)-(+y.capital||0));
+// one order everywhere (#, cards, flywheel, planner): shortlist first, then status (Running → Planned → On hold → Done), then lowest capital
+const SRANK={jalan:0,ide:1,tunda:2,selesai:3};
+const ideaSeq=()=>S.ideas.slice().sort((x,y)=>(inPlan(y)-inPlan(x))||(SRANK[x.status]??1)-(SRANK[y.status]??1)||(+x.capital||0)-(+y.capital||0)||(startOf(x)||'9999').slice(0,7).localeCompare((startOf(y)||'9999').slice(0,7))||(x.created||0)-(y.created||0));
 /* ---------- penjadwal otomatis: modal & income ---------- */
 const mIdx=s=>{const[y,m]=s.split('-');return +y*12+(+m-1)},mStr=t=>Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');
 const blnTh=t=>new Date(Math.floor(t/12),t%12,1).toLocaleDateString('en-GB',{month:'short',year:'numeric'});
@@ -228,7 +230,7 @@ function bizCard(i,no){const po=pathOf(i),col=po?po.p.color:'#9a978d',st=unlocke
 function rIdeas(){$('#chips').innerHTML='';const ms=S.ideas.flatMap(i=>i.ms),lt=ms.filter(late).length,act=S.ideas.filter(i=>i.status==='jalan').length;
   $('#ideSub').textContent=S.ideas.length?`${S.ideas.length} businesses · running first, then lowest capital · ${act} running · ${ms.filter(m=>m.done).length}/${ms.length} targets hit${lt?' · '+lt+' late':''}`:'Break each business into dated targets.';
   if(!S.ideas.length){$('#ideas').innerHTML=`<div class="empty"><h3>No businesses yet</h3><p>Write down one plan, then break it into dated targets.</p><button class="btn" data-new>+ Add your first business</button></div>`;return}
-  const no=seqNo(),L=ideaSeq(),SO={jalan:0,ide:1,tunda:2,selesai:3},byCap=(a,b)=>(SO[a.status]??1)-(SO[b.status]??1)||(+a.capital||0)-(+b.capital||0)||L.indexOf(a)-L.indexOf(b),top=L.filter(inPlan).sort(byCap),later=L.filter(i=>!inPlan(i)).sort(byCap);
+  const no=seqNo(),L=ideaSeq(),top=L.filter(inPlan),later=L.filter(i=>!inPlan(i));
   $('#ideas').innerHTML=top.map(i=>bizCard(i,no)).join('')+(later.length?`<button class="later-h ${laterOpen?'open':''}" data-later>${laterOpen?'▾':'▸'} Later — ${later.length} businesses not in the shortlist yet</button>${laterOpen?later.map(i=>bizCard(i,no)).join(''):''}`:'')}
 $('#chips').onclick=e=>{const c=e.target.closest('[data-f]');if(c){statusF=c.dataset.f;rIdeas()}};
 $('#chips').onchange=e=>{if(e.target.id==='unitSel'){unitF=e.target.value;rIdeas()}};
@@ -363,8 +365,9 @@ const unlocked=i=>starter(i)||pinned(i)||(startOf(i)&&startOf(i)<=today());
 let fwSim=null;
 const nowM=()=>mIdx(today().slice(0,7));
 const fwTime=()=>nowM();
-function fwData(T){T=T??fwTime();const L=ideaSeq().filter(inPlan),now=T===nowM();let nx=false;
-  return L.map(i=>{const s=startM(i);let on=starter(i)||(s!=null&&s<=T)||(now&&unlocked(i));let st=on?'on':'lock';if(st==='lock'&&!nx){st='next';nx=true}return{i,st,yr:startOf(i).slice(0,4)}})}
+function fwData(T){T=T??fwTime();const L=ideaSeq().filter(inPlan),now=T===nowM();
+  const D=L.map(i=>{const s=startM(i);const on=starter(i)||(s!=null&&s<=T)||(now&&unlocked(i));return{i,st:on?'on':'lock',yr:startOf(i).slice(0,4)}});
+  const nx=D.filter(d=>d.st==='lock').sort((a,b)=>(startM(a.i)??1e9)-(startM(b.i)??1e9))[0];if(nx)nx.st='next';return D}
 function fwAt(T){if(!fwSim)fwSim=simulate();const f=mIdx(S.plan.from),r=fwSim.ser.find(x=>x.t===T);return r||(T<f?{t:T,cash:0,inc:S.ideas.filter(live).reduce((a,i)=>a+(+i.income||0),0)}:fwSim.ser[fwSim.ser.length-1]||{t:T,cash:0,inc:0})}
 function fwStats(){const T=fwTime(),D=fwData(T),a=fwAt(T),u=D.filter(d=>d.st==='on').length,nd=D.find(d=>d.st==='next');
   const need=nd?own(nd.i):0,pc=nd?(need?Math.min(100,Math.round(a.cash/need*100)):100):100;
@@ -379,7 +382,7 @@ function fwStats(){const T=fwTime(),D=fwData(T),a=fwAt(T),u=D.filter(d=>d.st==='
    <div class="fw-need">${nd?`<small>Next: <b>${esc(nd.i.title.length>40?nd.i.title.slice(0,38)+'…':nd.i.title)}</b></small><span class="bar"><i style="width:${pc}%"></i></span><em>${need?`income ${shortRp(Math.min(a.cash,need))||'0'} of ${shortRp(need)} capital · ${pc}%${pc>=100?' — unlocked by income':''}`:'no capital needed'}${startM(nd.i)!=null?' · unlocks '+blnTh(startM(nd.i)):''}</em>`:'<small>Every stage in the shortlist is unlocked 🎉</small>'}</div>`}
 function flywheel(){fwSim=simulate();const D=fwData(),n=D.length;if(n<2)return'';const C=300,R=212,ang=k=>-Math.PI/2+k*2*Math.PI/n,pt=(a,r=R)=>[C+r*Math.cos(a),C+r*Math.sin(a)];
   const arcP=(a1,a2)=>{const[x1,y1]=pt(a1),[x2,y2]=pt(a2);return`M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 ${a2-a1>Math.PI?1:0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`};
-  const u=D.filter(d=>d.st==='on').length,nk=D.findIndex(d=>d.st==='next'),all=u===n,nr=n>24?13:n>14?17:20;
+  const u=D.filter(d=>d.st==='on').length,u0=(D.findIndex(d=>d.st!=='on')+1||n+1)-1,nk=D.findIndex(d=>d.st==='next'),all=u===n,nr=n>24?13:n>14?17:20;
   let g=`<svg viewBox="0 0 600 600" class="fw-svg" role="img" aria-label="Business flywheel"><defs>
     <radialGradient id="fwCoin"><stop offset="0" stop-color="#fff2b8"/><stop offset=".6" stop-color="#f5c542"/><stop offset="1" stop-color="#d99a00"/></radialGradient>
     <linearGradient id="fwOn" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f9a7f"/><stop offset="1" stop-color="#17594a"/></linearGradient>
@@ -388,9 +391,9 @@ function flywheel(){fwSim=simulate();const D=fwData(),n=D.length;if(n<2)return''
     <symbol id="fwLock" viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="10.5" width="15" height="11" rx="2.5" fill="currentColor"/></symbol></defs>
     <circle cx="${C}" cy="${C}" r="${R+44}" class="fw-ring"/><circle cx="${C}" cy="${C}" r="${R}" class="fw-track"/>`;
   if(all)g+=`<circle id="fwProg" cx="${C}" cy="${C}" r="${R}" class="fw-prog"/>`;
-  else if(u>1)g+=`<path id="fwProg" d="${arcP(ang(0),ang(u-1))}" class="fw-prog"/>`;
+  else if(u0>1)g+=`<path id="fwProg" d="${arcP(ang(0),ang(u0-1))}" class="fw-prog"/>`;
   if(nk>0)g+=`<path id="fwNext" d="${arcP(ang(nk-1),ang(nk))}" class="fw-nextarc"/>`;
-  if(!reduceMotion){const pathId=all||u>1?'fwProg':null,cn=Math.min(10,Math.max(3,u*2)),dur=all?8:Math.max(2.4,u*.9);
+  if(!reduceMotion){const pathId=all||u0>1?'fwProg':null,cn=Math.min(10,Math.max(3,u*2)),dur=all?8:Math.max(2.4,u*.9);
     if(pathId)for(let k=0;k<cn;k++)g+=`<circle r="6" fill="url(#fwCoin)" stroke="#c48a00" stroke-width=".8" class="fw-coin"><animateMotion dur="${dur}s" begin="${(-k*dur/cn).toFixed(2)}s" repeatCount="indefinite"><mpath href="#${pathId}"/></animateMotion></circle>`;
     if(nk>0)g+=`<circle r="5" fill="url(#fwCoin)" stroke="#c48a00" stroke-width=".8"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#fwNext"/></animateMotion><animate attributeName="opacity" values="0;1;1;0" dur="1.6s" repeatCount="indefinite"/></circle>`}
   D.forEach((d,k)=>{const[x,y]=pt(ang(k)),[lx,ly]=pt(ang(k),R+nr+16);
