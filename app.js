@@ -1,14 +1,15 @@
 const KEY='bizplanner.v2',OLD='bizplanner.v1';
-const BMC=[['kp','Mitra Kunci','Siapa partner & pemasok utama?'],['ka','Aktivitas Kunci','Kegiatan terpenting agar bisnis jalan'],['kr','Sumber Daya Kunci','Aset utama: orang, alat, modal, merek'],['vp','Proposisi Nilai','Masalah apa yang kamu selesaikan? Kenapa memilihmu?'],['cr','Hubungan Pelanggan','Cara mendapatkan & menjaga pelanggan'],['ch','Saluran','Cara menjangkau & menjual'],['cs','Segmen Pelanggan','Untuk siapa nilai ini diciptakan?'],['cost','Struktur Biaya','Biaya terbesar'],['rev','Arus Pendapatan','Dari mana uang masuk?']];
-const STATUS={jalan:'Berjalan',ide:'Rencana',tunda:'Ditunda',selesai:'Selesai'};
+const BMC=[['kp','Key Partners','Who are the key partners & suppliers?'],['ka','Key Activities','The most important things to do'],['kr','Key Resources','Main assets: people, tools, capital, brand'],['vp','Value Proposition','What problem do you solve? Why you?'],['cr','Customer Relationships','How to win & keep customers'],['ch','Channels','How you reach & sell'],['cs','Customer Segments','Who is this value for?'],['cost','Cost Structure','Biggest costs'],['rev','Revenue Streams','Where does the money come from?']];
+const STATUS={jalan:'Running',ide:'Planned',tunda:'On hold',selesai:'Done'};
+const PLAN0={from:'2027-01',cash:790e6,loan:50,ramp:18,lag:12,gap:3,prio:'modal'};
 const ORDER={jalan:0,ide:1,tunda:2,selesai:3};
 const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const fmt=d=>d?new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short',year:d.slice(0,4)===today().slice(0,4)?undefined:'numeric'}):'';
+const fmt=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:d.slice(0,4)===today().slice(0,4)?undefined:'numeric'}):'';
 const late=m=>m.date&&!m.done&&m.date<today();
-const rp=n=>{n=+n||0;if(!n)return'';const f=(v,u)=>'Rp'+(Math.round(v*10)/10).toLocaleString('id-ID')+' '+u;return n>=1e12?f(n/1e12,'T'):n>=1e9?f(n/1e9,'M'):n>=1e6?f(n/1e6,'jt'):'Rp'+n.toLocaleString('id-ID')};
+const rp=n=>{n=+n||0;if(!n)return'';const f=(v,u)=>'Rp'+(Math.round(v*10)/10).toLocaleString('en-US')+' '+u;return n>=1e12?f(n/1e12,'tn'):n>=1e9?f(n/1e9,'bn'):n>=1e6?f(n/1e6,'mn'):'Rp'+n.toLocaleString('en-US')};
 const toNum=v=>+String(v||'').replace(/[^\d]/g,'')||0;
 const emptyBmc=()=>Object.fromEntries(BMC.map(([k])=>[k,[]]));
 
@@ -16,26 +17,41 @@ const emptyBmc=()=>Object.fromEntries(BMC.map(([k])=>[k,[]]));
 function norm(d){d=d||{};d.name=d.name||'Bisnis Saya';d.units=Array.isArray(d.units)?d.units:[];d.ideas=Array.isArray(d.ideas)?d.ideas:[];d.bmc=d.bmc||{};
   // old flat canvas -> its own idea
   if(BMC.some(([k])=>Array.isArray(d.bmc[k]))){const flat={};BMC.forEach(([k])=>{flat[k]=d.bmc[k]||[];delete d.bmc[k]});
-    if(BMC.some(([k])=>flat[k].length)){const i={id:uid(),title:'Canvas bisnis utama',why:'',status:'jalan',steps:[],ms:[],created:0};d.ideas.unshift(i);d.bmc[i.id]=flat}}
-  d.units.forEach(u=>{u.id=u.id||uid();u.name=u.name||'Tanpa nama'});
+    if(BMC.some(([k])=>flat[k].length)){const i={id:uid(),title:'Main business canvas',why:'',status:'jalan',steps:[],ms:[],created:0};d.ideas.unshift(i);d.bmc[i.id]=flat}}
+  d.units.forEach(u=>{u.id=u.id||uid();u.name=u.name||'Untitled'});
   const ids=new Set(d.units.map(u=>u.id)),bmc={};
   d.ideas.forEach(i=>{i.id=i.id||uid();i.steps=i.steps||[];i.ms=i.ms||[];i.status=STATUS[i.status]?i.status:'ide';i.title=i.title||'';i.why=i.why||'';if(!ids.has(i.unit))i.unit='';
     const b=d.bmc[i.id]||{};bmc[i.id]=Object.fromEntries(BMC.map(([k])=>[k,(Array.isArray(b[k])?b[k]:[]).map(x=>typeof x==='string'?{id:uid(),t:x}:x).filter(x=>x&&x.t)]))});
+  d.plan={...PLAN0,...(d.plan||{})};d.ideas.forEach(i=>{i.capital=+i.capital||0;i.income=+i.income||0;i.after=i.after||'';i.top=!!i.top});
   d.bmc=bmc;d.years=d.years&&typeof d.years==='object'?d.years:{};Object.values(d.years).forEach(y=>{y.t=y.t||{};y.r=y.r||{}});return d}
-function migrate(o){const u={id:uid(),name:'Umum'},d={name:o.name,units:[u],bmc:Object.fromEntries(BMC.map(([k])=>[k,((o.bmc||{})[k]||[]).map(n=>({id:uid(),t:n.t}))])),ideas:[]};
-  const g={};(o.milestones||[]).forEach(m=>(g[m.cat||'Umum']=g[m.cat||'Umum']||[]).push(m));
+function migrate(o){const u={id:uid(),name:'General'},d={name:o.name,units:[u],bmc:Object.fromEntries(BMC.map(([k])=>[k,((o.bmc||{})[k]||[]).map(n=>({id:uid(),t:n.t}))])),ideas:[]};
+  const g={};(o.milestones||[]).forEach(m=>(g[m.cat||'General']=g[m.cat||'General']||[]).push(m));
   d.ideas=Object.entries(g).map(([c,ms])=>({id:uid(),unit:u.id,title:c,why:'',status:ms.every(m=>m.status==='done')?'selesai':'jalan',steps:[],ms:ms.map(m=>({id:uid(),t:m.title,date:m.due||m.start||'',done:m.status==='done'})),created:Date.now()}));return norm(d)}
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d)return norm(d)}catch(e){}
   try{const o=JSON.parse(localStorage.getItem(OLD));if(o&&(o.milestones||[]).length)return migrate(o)}catch(e){}
   return norm(typeof SEED!=='undefined'?JSON.parse(JSON.stringify(SEED)):{})}
-function upgrade(d){if(typeof SEED!=='undefined'&&d.ideas&&d.ideas.length&&!d.ideas.some(i=>i.capital)){
-    const by=Object.fromEntries(SEED.ideas.map(i=>[i.title,i]));let ch=0;
-    d.ideas.forEach(i=>{const s=by[i.title]||(i.title==='Build brand Coffee — kopiBRU'?by['Build brand Coffee']:null);if(!s)return;i.capital=s.capital;const md=Object.fromEntries(s.ms.map(m=>[m.t,m.date]));i.ms.forEach(m=>{if(md[m.t]){m.date=md[m.t];ch++}})});
-    Object.entries(SEED.years).forEach(([k,v])=>{d.years=d.years||{};if(!d.years[k])d.years[k]={t:{...v.t},r:{}}});if(ch)localStorage.setItem(KEY,JSON.stringify(d))}
-// replace untouched first-draft yearly targets with the realistic ones
-  const y=d.years||{};if(typeof SEED!=='undefined'&&(y['2027']||{}).t&&y['2027'].t.omzet===1.5e9&&(y['2050']||{}).t&&y['2050'].t.omzet===2.5e12){Object.entries(SEED.years).forEach(([k,v])=>{y[k]=y[k]||{t:{},r:{}};y[k].t={...v.t}});localStorage.setItem(KEY,JSON.stringify(d))}return d}
-let S=upgrade(load()),view='ide',statusF='all',unitF='all',bmcIdea=null,openId=null;
-function save(){S.updated=new Date().toISOString();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Gagal menyimpan otomatis — simpan cadangan!')}}
+const SEP='␞';
+// merge separate "steps" into the milestone list (steps & milestones are the same thing)
+function mergeSteps(i){if(!i.steps||!i.steps.length){i.steps=[];return}
+  const ds=i.ms.map(m=>m.date).filter(Boolean).sort(),first=ds[0],n=i.steps.length;
+  const now=new Date(),t0=now.getFullYear()*12+now.getMonth()+1;const back=k=>{if(!first)return'';const[y,m]=first.split('-').map(Number),e=y*12+m-1,b=Math.min(e,Math.max(t0,e-6)),t=b+Math.floor((e-b)*k/n);return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0')+'-01'};
+  i.ms=[...i.steps.map((x,k)=>({id:x.id||uid(),t:x.t,date:back(k),done:!!x.done})),...i.ms];i.steps=[]}
+// one-time migration of stored data to v3 (English + merged milestones), keeping every user edit
+function toV3(d){if(d.v3)return d;const L=typeof LEGACY!=='undefined'?LEGACY:null,seed=typeof SEED!=='undefined'?SEED:null;
+  if(L&&seed){const sid=Object.fromEntries(seed.ideas.map(i=>[i.id,i])),byOld=Object.fromEntries(Object.entries(L.ideas).map(([id,x])=>[x.t,id]));
+    d.units.forEach(u=>{const su=seed.units.find(x=>x.id===u.id);if(su&&L.units[u.id]===u.name)u.name=su.name});
+    d.ideas.forEach(i=>{const id=sid[i.id]?i.id:byOld[i.title],s=sid[id],o=L.ideas[id];if(!s){mergeSteps(i);return}
+      if(i.title===o.t)i.title=s.title;if(i.why===o.w)i.why=s.why;
+      if(!i.capital)i.capital=s.capital;if(!i.income)i.income=s.income;if(!i.after&&s.after&&d.ideas.some(x=>x.id===s.after))i.after=s.after;if(i.top===undefined||(!i.top&&s.top&&!d.planned))i.top=s.top;
+      const untouched=![...i.steps,...i.ms].some(x=>x.done)&&i.steps.map(x=>x.t).join(SEP)===o.s&&i.ms.map(x=>x.t).join(SEP)===o.m;
+      if(untouched){i.ms=s.ms.map(m=>({...m,id:uid()}));i.steps=[]}else mergeSteps(i);
+      const b=d.bmc[i.id];if(b&&BMC.map(([k])=>(b[k]||[]).map(x=>x.t).join(SEP)).join(SEP)===o.b)d.bmc[i.id]=JSON.parse(JSON.stringify(seed.bmc[s.id]))});
+    const y=d.years||{};if((y['2027']||{}).t&&y['2027'].t.omzet===1.5e9&&(y['2050']||{}).t&&y['2050'].t.omzet===2.5e12)Object.entries(seed.years).forEach(([k,v])=>{y[k]=y[k]||{t:{},r:{}};y[k].t={...v.t}});
+    Object.entries(seed.years).forEach(([k,v])=>{d.years[k]=d.years[k]||{t:{...v.t},r:{}}})}
+  else d.ideas.forEach(mergeSteps);
+  d.v3=1;d.planned=1;return d}
+let S=toV3(load()),view='ide',statusF='all',unitF='all',bmcIdea=null,openId=null;
+function save(){S.updated=new Date().toISOString();try{gsAuto()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Auto-save failed — download a backup!')}}
 const idea=id=>S.ideas.find(i=>i.id===id);
 const unit=id=>S.units.find(u=>u.id===id);
 function prog(i){const all=[...i.steps,...i.ms],d=all.filter(x=>x.done).length;return{d,n:all.length,p:all.length?Math.round(d/all.length*100):(i.status==='selesai'?100:0)}}
@@ -43,11 +59,42 @@ const sortMs=a=>a.slice().sort((x,y)=>(x.date||'9999').localeCompare(y.date||'99
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)}
 const uname=id=>{const u=unit(id);return u?u.name.split(' — ')[0]:''};
 const bmcFill=id=>{const b=S.bmc[id]||{};return BMC.filter(([k])=>(b[k]||[]).length).length};
-const startOf=i=>i.ms.reduce((a,m)=>m.date&&(!a||m.date<a)?m.date:a,'');
-const ideaSeq=()=>S.ideas.slice().sort((x,y)=>(startOf(x)||'9999').localeCompare(startOf(y)||'9999')||(+x.capital||0)-(+y.capital||0));
+const startOf=i=>i.ms.reduce((a,m)=>m.date&&(!a||m.date<a)?m.date:a,'')||(i.start?i.start+'-01':'');
+const ideaSeq=()=>S.ideas.slice().sort((x,y)=>(x.status==='tunda')-(y.status==='tunda')||(startOf(x)||'9999').localeCompare(startOf(y)||'9999')||(+x.capital||0)-(+y.capital||0));
+/* ---------- penjadwal otomatis: modal & income ---------- */
+const mIdx=s=>{const[y,m]=s.split('-');return +y*12+(+m-1)},mStr=t=>Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');
+const blnTh=t=>new Date(Math.floor(t/12),t%12,1).toLocaleDateString('en-GB',{month:'short',year:'numeric'});
+function addMonths(d,k){const[y,m,dd]=d.split('-').map(Number),last=dd===new Date(y,m,0).getDate(),t=y*12+m-1+k,ny=Math.floor(t/12),nm=t%12+1,dim=new Date(ny,nm,0).getDate();
+  return ny+'-'+String(nm).padStart(2,'0')+'-'+String(last?dim:Math.min(dd,dim)).padStart(2,'0')}
+const pinned=i=>i.status==='jalan'||i.status==='selesai'||i.ms.some(m=>m.done);
+const own=i=>(+i.capital||0)*(1-(+S.plan.loan||0)/100);
+const payback=i=>+i.income?(+i.capital||0)/+i.income:Infinity;
+const startM=i=>{const s=startOf(i)||i.start||'';return s?mIdx(s.slice(0,7)):null};
+const incAt=(i,t,st)=>st==null||t<st?0:(+i.income||0)*Math.min(1,(t-st+1)/Math.max(1,+S.plan.ramp||1));
+function simulate(){const P=S.plan,f=mIdx(P.from),st={},inc=[];let last=-1e9;let cash=+P.cash||0;
+  S.ideas.forEach(i=>{if(pinned(i)||i.status==='tunda'){const t=startM(i);if(t!=null){st[i.id]=t;if(i.status!=='tunda'&&t>=f)last=Math.max(last,t)}}});
+  const pr=P.prio==='payback'?(a,b)=>payback(a)-payback(b):(a,b)=>(+a.capital||0)-(+b.capital||0);
+  const pend=S.ideas.filter(i=>!pinned(i)&&i.status!=='tunda').sort((a,b)=>(!!b.top-!!a.top)||pr(a,b)||(a.created||0)-(b.created||0));
+  const ok=(i,t)=>{const d=i.after&&idea(i.after);return!d||d.status==='tunda'||(st[d.id]!=null&&!pend.includes(d)&&t>=st[d.id]+(+P.lag||0))};
+  const run=S.ideas.filter(i=>i.status!=='tunda');
+  for(let t=f;t<f+12*60;t++){cash+=run.reduce((a,i)=>a+incAt(i,t,st[i.id]),0);
+    run.forEach(i=>{if(pinned(i)&&st[i.id]===t&&t>f)cash-=own(i)});
+    while(pend.length){const c=pend.find(i=>ok(i,t)),top=c&&c.top&&t===f;if(!c||(!top&&t<last+(+P.gap||0))||cash<own(c))break;
+      cash-=own(c);st[c.id]=t;last=t;pend.splice(pend.indexOf(c),1)}
+    if(t%12===11)inc.push({y:Math.floor(t/12),inc:run.reduce((a,i)=>a+incAt(i,t,st[i.id]),0),cash});
+    if(!pend.length&&t%12===11&&Math.floor(t/12)>=2050)break}
+  return{st,inc,left:pend}}
+function reschedule(){const before=seqNo(),r=simulate();
+  S.ideas.forEach(i=>{const t=r.st[i.id];if(t==null||pinned(i)||i.status==='tunda')return;const cur=startM(i);
+    if(cur==null){i.start=mStr(t);return}const k=t-cur;if(k)i.ms.forEach(m=>{if(m.date)m.date=addMonths(m.date,k)});i.start=mStr(t)});
+  const after=seqNo(),moved=S.ideas.filter(i=>before[i.id]!==after[i.id]);save();return{moved,before,after,left:r.left}}
+function plannedToast(r,i){if(r.left.length)toast(r.left.length+' businesses never get funded — check capital/income');
+  else if(i&&r.before[i.id]!==r.after[i.id])toast(`Order changed: ${i.title.slice(0,30)} #${r.before[i.id]} → #${r.after[i.id]}`);
+  else if(r.moved.length)toast(r.moved.length+' businesses moved in the order');else toast('Schedule updated')}
 const seqNo=()=>Object.fromEntries(ideaSeq().map((i,n)=>[i.id,n+1]));
+if(S.planned!==2){S.planned=2;reschedule()}
 const ideaSorted=()=>{const uo=Object.fromEntries(S.units.map((u,n)=>[u.id,n]));return S.ideas.slice().sort((x,y)=>(uo[x.unit]??99)-(uo[y.unit]??99)||(x.created||0)-(y.created||0))};
-const ideaOptions=cur=>[...S.units.map(u=>[u.id,u.name]),['','Lainnya']].map(([id,n])=>{const l=ideaSorted().filter(i=>i.unit===id);return l.length?`<optgroup label="${esc(n)}">${l.map(i=>`<option value="${i.id}" ${i.id===cur?'selected':''}>${esc(i.title||'Tanpa judul')} · ${bmcFill(i.id)}/9</option>`).join('')}</optgroup>`:''}).join('');
+const ideaOptions=cur=>[...S.units.map(u=>[u.id,u.name]),['','Other']].map(([id,n])=>{const l=ideaSorted().filter(i=>i.unit===id);return l.length?`<optgroup label="${esc(n)}">${l.map(i=>`<option value="${i.id}" ${i.id===cur?'selected':''}>${esc(i.title||'Untitled')} · ${bmcFill(i.id)}/9</option>`).join('')}</optgroup>`:''}).join('');
 
 /* ---------- nav ---------- */
 $('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+view));render();scrollTo(0,0)};
@@ -57,27 +104,27 @@ function render(){$('#bizName').value=S.name;document.title=(S.name||'BizPlanner
 /* ---------- ideas ---------- */
 function card(i){const no=(card.no||{})[i.id];const st=i.steps.filter(s=>s.done).length,md=i.ms.filter(m=>m.done).length,pp=i.ms.length?Math.round(md/i.ms.length*100):0;
   return `<div class="idea" data-id="${i.id}"><button class="ihead" data-open="${i.id}"><div class="r1"><span class="st st-${i.status}">${STATUS[i.status]}</span><span class="ulab">${esc(uname(i.unit))}</span></div>
-  <div class="seqcap"><b>#${no||'–'}</b>${i.capital?`<span>Modal ${rp(i.capital)}</span>`:''}${startOf(i)?`<span>Mulai ${fmt(startOf(i))}</span>`:''}</div><h3>${esc(i.title)||'<span style="color:var(--faint)">Tanpa judul</span>'}</h3>${i.why?`<p>${esc(i.why.split('\n')[0])}</p>`:''}</button>
+  <div class="seqcap"><b>#${no||'–'}</b>${i.capital?`<span>Capital ${rp(i.capital)}</span>`:''}${startOf(i)?`<span>${i.income?rp(i.income)+'/mo · ':''}Starts ${fmt(startOf(i))}</span>`:''}</div><h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${i.why?`<p>${esc(i.why.split('\n')[0])}</p>`:''}</button>
   <div class="tgt-h"><span>Milestone / target</span><b>${md}/${i.ms.length}</b></div>
   ${i.ms.length?`<div class="pr"><div class="bar"><i style="width:${pp}%"></i></div><span>${pp}%</span></div>`:''}
   <ul class="tgt">${sortMs(i.ms).map(m=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}</span></label>${m.date?`<small>${fmt(m.date)}</small>`:''}</li>`).join('')}</ul>
-  <form class="tgt-add" data-add="${i.id}"><span>+</span><input name="t" placeholder="Tambah target" autocomplete="off" enterkeyhint="done"></form>
-  <div class="ifoot"><span>${st}/${i.steps.length} langkah · BMC ${bmcFill(i.id)}/9</span><button data-open="${i.id}">Detail →</button></div></div>`}
+  <form class="tgt-add" data-add="${i.id}"><span>+</span><input name="t" placeholder="Add target" autocomplete="off" enterkeyhint="done"></form>
+  <div class="ifoot"><span>BMC ${bmcFill(i.id)}/9</span><button data-open="${i.id}">Detail →</button></div></div>`}
 const sortIdeas=a=>{const o=seqNo();return a.slice().sort((x,y)=>o[x.id]-o[y.id])};
 function rIdeas(){if(unitF!=='all'&&unitF!==''&&!unit(unitF))unitF='all';
   const inU=i=>unitF==='all'||i.unit===unitF,cnt=k=>S.ideas.filter(i=>inU(i)&&(k==='all'||i.status===k)).length;
-  $('#chips').innerHTML=[['all','Semua'],...Object.entries(STATUS)].map(([k,l])=>`<button class="chip ${statusF===k?'on':''}" data-f="${k}">${l}<b>${cnt(k)}</b></button>`).join('')
-    +`<select class="chip usel" id="unitSel" aria-label="Filter unit"><option value="all">Semua unit</option>${S.units.map(u=>`<option value="${u.id}" ${unitF===u.id?'selected':''}>${esc(uname(u.id))}</option>`).join('')}${S.ideas.some(i=>!i.unit)?`<option value="" ${unitF===''?'selected':''}>Lainnya</option>`:''}</select>`;
+  $('#chips').innerHTML=[['all','All'],...Object.entries(STATUS)].map(([k,l])=>`<button class="chip ${statusF===k?'on':''}" data-f="${k}">${l}<b>${cnt(k)}</b></button>`).join('')
+    +`<select class="chip usel" id="unitSel" aria-label="Filter unit"><option value="all">All units</option>${S.units.map(u=>`<option value="${u.id}" ${unitF===u.id?'selected':''}>${esc(uname(u.id))}</option>`).join('')}${S.ideas.some(i=>!i.unit)?`<option value="" ${unitF===''?'selected':''}>Other</option>`:''}</select>`;
   const act=S.ideas.filter(i=>i.status==='jalan').length,ms=S.ideas.flatMap(i=>i.ms),lt=ms.filter(late).length;
-  $('#ideSub').textContent=S.ideas.length?`${S.ideas.length} roadmap · ${act} berjalan · ${ms.filter(m=>m.done).length}/${ms.length} milestone tercapai${lt?' · '+lt+' terlambat':''}`:'Pecah tiap roadmap menjadi langkah & milestone.';
-  if(!S.ideas.length){$('#ideas').innerHTML=`<div class="empty"><h3>Belum ada roadmap</h3><p>Tulis satu rencana, lalu pecah menjadi langkah kecil dan milestone bertanggal.</p><button class="btn" data-new>+ Tambah roadmap pertama</button></div>`;return}
+  $('#ideSub').textContent=S.ideas.length?`${S.ideas.length} businesses · ${act} running · ${ms.filter(m=>m.done).length}/${ms.length} milestones hit${lt?' · '+lt+' late':''}`:'Break each business into dated milestones.';
+  if(!S.ideas.length){$('#ideas').innerHTML=`<div class="empty"><h3>No businesses yet</h3><p>Write down one plan, then break it into dated milestones.</p><button class="btn" data-new>+ Add your first business</button></div>`;return}
   const list=sortIdeas(S.ideas.filter(i=>inU(i)&&(statusF==='all'||i.status===statusF)));
-  card.no=seqNo();$('#ideas').innerHTML=list.length?list.map(card).join(''):`<div class="empty"><p style="margin:0">Tidak ada roadmap untuk filter ini.</p></div>`}
+  card.no=seqNo();$('#ideas').innerHTML=list.length?list.map(card).join(''):`<div class="empty"><p style="margin:0">No businesses match this filter.</p></div>`}
 $('#chips').onclick=e=>{const c=e.target.closest('[data-f]');if(c){statusF=c.dataset.f;rIdeas()}};
 $('#chips').onchange=e=>{if(e.target.id==='unitSel'){unitF=e.target.value;rIdeas()}};
 $('#ideas').onclick=e=>{const o=e.target.closest('[data-open]');if(o)return openIdea(o.dataset.open);if(e.target.closest('[data-new]'))newIdea()};
 $('#ideas').onchange=e=>{const c=e.target.closest('[data-m]');if(!c)return;const i=idea(c.closest('.idea').dataset.id),m=i.ms.find(x=>x.id===c.dataset.m);m.done=c.checked;
-  if(m.done&&i.status==='ide')i.status='jalan';if(i.ms.length&&i.ms.every(x=>x.done)&&m.done){i.status='selesai';toast('Semua target tercapai — roadmap ditandai Selesai 🎉')}else if(m.done)toast('Target tercapai ✓');
+  if(m.done&&i.status==='ide')i.status='jalan';if(i.ms.length&&i.ms.every(x=>x.done)&&m.done){i.status='selesai';toast('All targets hit — business marked Done 🎉')}else if(m.done)toast('Target hit ✓');
   if(!m.done&&i.status==='selesai')i.status='jalan';save();const y=scrollY;rIdeas();scrollTo(0,y)};
 $('#ideas').addEventListener('submit',e=>{e.preventDefault();const f=e.target,i=idea(f.dataset.add),t=f.t.value.trim();if(!t)return;i.ms.push({id:uid(),t,date:'',done:false});save();const y=scrollY;rIdeas();scrollTo(0,y);
   document.querySelector(`form[data-add="${i.id}"] input`).focus()});
@@ -86,16 +133,16 @@ $('#newIdea').onclick=newIdea;
 
 /* ---------- unit dialog ---------- */
 const ud=$('#unitDlg'),uf=$('#unitForm');
-function editUnit(id,after){const u=unit(id)||{};ud._id=id;ud._after=after;$('#unitTitle').textContent=id?'Ubah unit bisnis':'Unit bisnis baru';
-  uf.name.value=u.name||'';uf.entity.value=u.entity||'';uf.capital.value=u.capital?(+u.capital).toLocaleString('id-ID'):'';uf.alloc.value=u.alloc?(+u.alloc).toLocaleString('id-ID'):'';uf.tag.value=u.tag||'';
+function editUnit(id,after){const u=unit(id)||{};ud._id=id;ud._after=after;$('#unitTitle').textContent=id?'Edit unit':'New unit';
+  uf.name.value=u.name||'';uf.entity.value=u.entity||'';uf.capital.value=u.capital?(+u.capital).toLocaleString('en-US'):'';uf.alloc.value=u.alloc?(+u.alloc).toLocaleString('en-US'):'';uf.tag.value=u.tag||'';
   $('#unitDel').hidden=!id;ud.showModal();uf.name.focus()}
 uf.onsubmit=e=>{e.preventDefault();const v={name:uf.name.value.trim(),entity:uf.entity.value.trim(),capital:toNum(uf.capital.value),alloc:toNum(uf.alloc.value),tag:uf.tag.value.trim()};if(!v.name)return;
   let u=unit(ud._id);if(u)Object.assign(u,v);else{u={id:uid(),...v};S.units.push(u);S.bmc[u.id]=emptyBmc()}
   save();ud.close();if(ud._after)ud._after(u.id);render()};
-['capital','alloc'].forEach(k=>uf[k].addEventListener('input',e=>{const n=toNum(e.target.value);e.target.value=n?n.toLocaleString('id-ID'):''}));
+['capital','alloc'].forEach(k=>uf[k].addEventListener('input',e=>{const n=toNum(e.target.value);e.target.value=n?n.toLocaleString('en-US'):''}));
 $('#unitCancel').onclick=()=>ud.close();
 $('#unitDel').onclick=()=>{const u=unit(ud._id),n=S.ideas.filter(i=>i.unit===u.id).length;
-  if(!confirm(`Hapus unit "${u.name}"?${n?` ${n} roadmap di dalamnya pindah ke "Lainnya".`:''} `))return;
+  if(!confirm(`Delete unit "${u.name}"?${n?` Its ${n} businesses move to "Other".`:''} `))return;
   S.ideas.forEach(i=>{if(i.unit===u.id)i.unit=''});S.units=S.units.filter(x=>x!==u);if(unitF===u.id)unitF='all';save();ud.close();render()};
 
 /* ---------- sheet ---------- */
@@ -109,51 +156,69 @@ $('#scrim').onclick=requestClose;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ud.open){if(!$('#menu').hidden)$('#menu').hidden=true;else if(openId)requestClose()}});
 function grow(t){t.style.height='auto';t.style.height=t.scrollHeight+'px'}
 function rSheet(){const i=idea(openId);if(!i)return;const sp=i.steps.filter(s=>s.done).length,md=i.ms.filter(m=>m.done).length;
-  $('#sheet').innerHTML=`<div class="sh-top"><button class="back" data-a="close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Kembali</button><span style="font-size:12.5px;color:var(--faint)">Tersimpan otomatis</span></div>
-  <textarea class="t-title" data-f="title" rows="1" placeholder="Nama roadmap, mis. Buka cabang kedua">${esc(i.title)}</textarea>
+  $('#sheet').innerHTML=`<div class="sh-top"><button class="back" data-a="close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Back</button><span style="font-size:12.5px;color:var(--faint)">Saved automatically</span></div>
+  <textarea class="t-title" data-f="title" rows="1" placeholder="Business name, e.g. Open a second branch">${esc(i.title)}</textarea>
   <div class="seg">${Object.entries(STATUS).map(([k,l])=>`<button data-s="${k}" class="${i.status===k?'on':''}">${l}</button>`).join('')}</div>
-  <label class="lbl">Modal yang dibutuhkan (Rp)</label>
-  <input class="sel" data-cap value="${i.capital?(+i.capital).toLocaleString('id-ID'):''}" inputmode="numeric" placeholder="0">
-  <label class="lbl">Unit / departemen</label>
-  <select class="sel" data-unit>${S.units.map(u=>`<option value="${u.id}" ${i.unit===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}<option value="" ${!i.unit?'selected':''}>— Lainnya —</option><option value="__new">+ Unit baru…</option></select>
-  <label class="lbl">Tujuan & catatan</label>
-  <textarea class="t-why" data-f="why" rows="2" placeholder="Kenapa ini penting? Mis. menambah omzet 30% tanpa menambah sewa tempat">${esc(i.why)}</textarea>
-  <div class="sec"><div class="sec-h"><h4>Langkah</h4><span>${i.steps.length?sp+' dari '+i.steps.length+' selesai':'Apa saja yang harus dikerjakan?'}</span></div>
-    <div class="box"><ul class="chk">${i.steps.map(s=>`<li data-k="steps" data-id="${s.id}" class="${s.done?'done':''}"><input type="checkbox" class="ck" ${s.done?'checked':''} aria-label="Selesai"><textarea class="txt" rows="1">${esc(s.t)}</textarea><button class="x" data-a="del" aria-label="Hapus">×</button></li>`).join('')}</ul>
-    <form class="add" data-k="steps"><span class="plus">+</span><input name="t" placeholder="Tambah langkah, tekan Enter" enterkeyhint="done" autocomplete="off"></form></div></div>
-  <div class="sec"><div class="sec-h"><h4>Milestone</h4><span>${i.ms.length?md+' dari '+i.ms.length+' tercapai':'Titik pencapaian bertanggal'}</span></div>
-    <div class="box"><ul class="chk">${sortMs(i.ms).map(m=>`<li data-k="ms" data-id="${m.id}" class="${m.done?'done':''} ${late(m)?'late':''}"><input type="checkbox" class="ck" ${m.done?'checked':''} aria-label="Tercapai"><textarea class="txt" rows="1">${esc(m.t)}</textarea><input type="date" class="dt" value="${m.date||''}" aria-label="Tanggal target"><button class="x" data-a="del" aria-label="Hapus">×</button></li>`).join('')}</ul>
-    <form class="add" data-k="ms"><span class="plus">+</span><input name="t" placeholder="Milestone baru" autocomplete="off"><input type="date" name="date" aria-label="Tanggal target"><button class="go">Tambah</button></form></div></div>
-  <div class="sec"><div class="sec-h"><h4>Business Model Canvas</h4><span>${bmcFill(i.id)} dari 9 blok terisi</span></div>
+  <div class="money"><label><span class="lbl">Capital needed (Rp)</span><input class="sel" data-pf="capital" value="${nf(i.capital)}" inputmode="numeric" placeholder="0"></label>
+  <label><span class="lbl">Monthly net income (Rp)</span><input class="sel" data-pf="income" value="${nf(i.income)}" inputmode="numeric" placeholder="0"></label></div>
+  <p class="hint">${pinned(i)?'🔒 Running — its dates stay fixed; capital & income still feed the plan.':`Starts <b>${startOf(i)?blnTh(mIdx(startOf(i).slice(0,7))):'—'}</b> as #${seqNo()[i.id]}${i.income&&i.capital?` · pays back in ~${Math.ceil(payback(i))} months`:''}. Change capital or income and the order updates.`}</p>
+  <label class="lbl">Start after</label>
+  <select class="sel" data-pf="after"><option value="">— No prerequisite —</option>${ideaSeq().filter(x=>x!==i).map(x=>`<option value="${x.id}" ${i.after===x.id?'selected':''}>${esc(x.title||'Untitled')}</option>`).join('')}</select>
+  <label class="chkrow"><input type="checkbox" data-pf="top" ${i.top?'checked':''}> Priority — fund this first</label>
+  <label class="lbl">Unit / department</label>
+  <select class="sel" data-unit>${S.units.map(u=>`<option value="${u.id}" ${i.unit===u.id?'selected':''}>${esc(u.name)}</option>`).join('')}<option value="" ${!i.unit?'selected':''}>— Other —</option><option value="__new">+ New unit…</option></select>
+  <label class="lbl">Goal & notes</label>
+  <textarea class="t-why" data-f="why" rows="2" placeholder="Why does this matter? E.g. +30% revenue without extra rent">${esc(i.why)}</textarea>
+  <div class="sec"><div class="sec-h"><h4>Milestones</h4><span>${i.ms.length?md+' of '+i.ms.length+' hit':'Dated checkpoints'}</span></div>
+    <div class="box"><ul class="chk">${sortMs(i.ms).map(m=>`<li data-k="ms" data-id="${m.id}" class="${m.done?'done':''} ${late(m)?'late':''}"><input type="checkbox" class="ck" ${m.done?'checked':''} aria-label="Hit"><textarea class="txt" rows="1">${esc(m.t)}</textarea><input type="date" class="dt" value="${m.date||''}" aria-label="Target date"><button class="x" data-a="del" aria-label="Delete">×</button></li>`).join('')}</ul>
+    <form class="add" data-k="ms"><span class="plus">+</span><input name="t" placeholder="New milestone" autocomplete="off"><input type="date" name="date" aria-label="Target date"><button class="go">Add</button></form></div></div>
+  <div class="sec"><div class="sec-h"><h4>Business Model Canvas</h4><span>${bmcFill(i.id)} of 9 blocks filled</span></div>
     ${bmcTable(i.id,true)}</div>
-  <button class="del-idea" data-a="delidea">Hapus roadmap ini</button>`;
+  <button class="del-idea" data-a="delidea">Delete this business</button>`;
   document.querySelectorAll('#sheet textarea').forEach(grow)}
 
 const sh=$('#sheet');
 sh.addEventListener('input',e=>{if(onCell(e))return;const i=idea(openId),t=e.target;if(!i)return;
-  if(t.hasAttribute('data-cap')){const n=toNum(t.value);t.value=n?n.toLocaleString('id-ID'):'';i.capital=n;save();return}
+  if(t.dataset.pf==='capital'||t.dataset.pf==='income'){const n=toNum(t.value);t.value=nf(n);i[t.dataset.pf]=n;save();return}
   if(t.dataset.f){i[t.dataset.f]=t.dataset.f==='title'?t.value.replace(/\n/g,''):t.value;if(t.tagName==='TEXTAREA')grow(t);save();return}
   const li=t.closest('li[data-id]');if(li&&t.classList.contains('txt')){i[li.dataset.k].find(x=>x.id===li.dataset.id).t=t.value.replace(/\n/g,' ');grow(t);save()}});
 sh.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.f==='title'){e.preventDefault();$('.t-why').focus()}
   if(e.key==='Enter'&&e.target.classList.contains('txt')){e.preventDefault();e.target.blur()}});
 sh.addEventListener('change',e=>{const i=idea(openId),t=e.target;if(!i)return;
+  if(t.dataset.pf){if(t.dataset.pf==='after')i.after=t.value;if(t.dataset.pf==='top')i.top=t.checked;plannedToast(reschedule(),i);keepFocus(rSheet);return}
   if(t.hasAttribute('data-unit')){if(t.value==='__new'){t.value=i.unit;editUnit(null,id=>{i.unit=id;save();rSheet()})}else{i.unit=t.value;save()}return}
   const li=t.closest('li[data-id]');if(!li)return;const it=i[li.dataset.k].find(x=>x.id===li.dataset.id);
-  if(t.classList.contains('ck')){it.done=t.checked;if(t.checked&&i.status==='ide')i.status='jalan';const p=prog(i);if(p.n&&p.d===p.n&&t.checked){i.status='selesai';toast('Semua beres — roadmap ditandai Selesai 🎉')}save();rSheet()}
+  if(t.classList.contains('ck')){it.done=t.checked;if(t.checked&&i.status==='ide')i.status='jalan';const p=prog(i);if(p.n&&p.d===p.n&&t.checked){i.status='selesai';toast('All done — business marked Done 🎉')}save();rSheet()}
   else if(t.classList.contains('dt')){it.date=t.value;save();rSheet()}
   else if(t.classList.contains('txt')&&!t.value.trim()){i[li.dataset.k]=i[li.dataset.k].filter(x=>x!==it);save();rSheet()}});
 sh.addEventListener('click',e=>{const i=idea(openId);if(!i)return;const a=e.target.closest('[data-a]'),s=e.target.closest('[data-s]');
-  if(s){i.status=s.dataset.s;save();rSheet();return}if(!a)return;
+  if(s){i.status=s.dataset.s;reschedule();rSheet();return}if(!a)return;
   if(a.dataset.a==='close')requestClose();
   else if(a.dataset.a==='del'){const li=a.closest('li');i[li.dataset.k]=i[li.dataset.k].filter(x=>x.id!==li.dataset.id);save();rSheet()}
-  else if(a.dataset.a==='delidea'&&confirm('Hapus roadmap "'+(i.title||'tanpa judul')+'" beserta semua langkah & milestone-nya?')){S.ideas=S.ideas.filter(x=>x!==i);delete S.bmc[i.id];save();requestClose()}});
+  else if(a.dataset.a==='delidea'&&confirm('Delete "'+(i.title||'untitled')+'" with all its milestones?')){S.ideas=S.ideas.filter(x=>x!==i);delete S.bmc[i.id];save();requestClose()}});
 sh.addEventListener('submit',e=>{e.preventDefault();const i=idea(openId),f=e.target,k=f.dataset.k,t=f.t.value.trim();if(!t){f.t.focus();return}
   i[k].push(k==='ms'?{id:uid(),t,date:f.date.value,done:false}:{id:uid(),t,done:false});save();rSheet();const nf=sh.querySelector(`form[data-k="${k}"]`);if(k==='ms')nf.date.value='';nf.t.focus()});
 
+function keepFocus(fn){setTimeout(()=>{const a=document.activeElement,sel=a&&a.dataset&&(a.dataset.pf?`[data-pf="${a.dataset.pf}"]${a.dataset.pid?`[data-pid="${a.dataset.pid}"]`:''}`:a.dataset.pp?`[data-pp="${a.dataset.pp}"]`:null);
+  const y=scrollY,st=$('#sheet').scrollTop;fn();scrollTo(0,y);$('#sheet').scrollTop=st;if(sel){const n=document.querySelector(sel);if(n){n.focus();if(n.select)n.select()}}})}
+let planOpen=true;
+const mn=n=>n?String(Math.round(n/1e4)/100):'';
+const fromMn=v=>Math.round((parseFloat(String(v).replace(/[^\d.]/g,''))||0)*1e6);
+function planner(){const P=S.plan,seq=ideaSeq(),r=simulate(),at=y=>(r.inc.find(x=>x.y===y)||{}).inc,last=seq.filter(i=>i.status!=='tunda').map(startM).filter(x=>x!=null).sort((a,b)=>b-a)[0];
+  const set=(k,l,v)=>`<label><span>${l}</span><input data-pp="${k}" value="${v}" inputmode="numeric"></label>`;
+  return `<details class="card plan" ${planOpen?'open':''}><summary><div><b>Capital & income planner</b><span>Edit a business's capital or monthly income — the order and dates shift automatically.</span></div></summary>
+  <div class="pset">${set('cash','Starting cash (Rp)',nf(P.cash))}${set('loan','Loans / partners (%)',P.loan)}${set('ramp','Months to full income',P.ramp)}${set('gap','Months between new businesses',P.gap)}${set('lag','Months after prerequisite',P.lag)}
+    <label><span>Fund first</span><select data-pp="prio"><option value="modal" ${P.prio==='modal'?'selected':''}>Smallest capital</option><option value="payback" ${P.prio==='payback'?'selected':''}>Fastest payback</option></select></label></div>
+  <div class="pkpi"><div><small>Monthly income 2030</small><b>${rp(at(2030))||'Rp0'}</b></div><div><small>Monthly income 2040</small><b>${rp(at(2040))||'Rp0'}</b></div><div><small>Last business starts</small><b>${last!=null?blnTh(last):'—'}</b></div>${r.left.length?`<div class="warn"><small>Not funded</small><b>${r.left.length} businesses</b></div>`:''}</div>
+  <div class="ptbl-w"><table class="ptbl"><thead><tr><th>#</th><th>Business</th><th>Capital<small>Rp mn</small></th><th>Income/mo<small>Rp mn</small></th></tr></thead><tbody>${seq.map((i,n)=>{const t=startM(i);
+    return `<tr class="${pinned(i)?'pin':''} ${i.status==='tunda'?'hold':''}"><td>${n+1}</td><td><button data-open="${i.id}">${esc(i.title||'Untitled')}</button><small>${pinned(i)?'🔒 ':''}${i.status==='tunda'?'On hold':t!=null?blnTh(t):'—'}${i.top?' · priority':''}${i.income&&i.capital?` · payback ${Math.ceil(payback(i))} mo`:''}</small></td>
+    <td><input data-pf="capital" data-mn data-pid="${i.id}" value="${mn(i.capital)}" inputmode="decimal" placeholder="0" aria-label="Capital"></td><td><input data-pf="income" data-mn data-pid="${i.id}" value="${mn(i.income)}" inputmode="decimal" placeholder="0" aria-label="Monthly income"></td></tr>`}).join('')}</tbody></table></div>
+  <p class="hint">Rule: each month, business income is added to cash. The next business in line starts when cash covers its share of capital (the rest from loans/partners). Running businesses (🔒) keep their dates.</p></details>`}
+
 /* ---------- milestones ---------- */
-const YK=[['omzet','Omzet','Rp'],['laba','Laba bersih','Rp'],['aset','Total aset','Rp'],['emp','Karyawan','orang']];
-const nf=n=>n||n===0?(+n).toLocaleString('id-ID'):'';
-const fmtDM=d=>new Date(d+'T00:00:00').toLocaleDateString('id-ID',{day:'numeric',month:'short'});
+const YK=[['omzet','Revenue','Rp'],['laba','Net profit','Rp'],['aset','Total assets','Rp'],['emp','Employees','people']];
+const nf=n=>n||n===0?(+n).toLocaleString('en-US'):'';
+const fmtDM=d=>new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
 function yearsList(){const ys=new Set(Object.keys(S.years));S.ideas.forEach(i=>i.ms.forEach(m=>m.date&&ys.add(m.date.slice(0,4))));return[...ys].sort()}
 const Y=y=>S.years[y]=S.years[y]||{t:{},r:{}};
 function bars(yrs,k,short){const W=720,H=170,pl=6,pr=6,pt=22,pb=22,n=yrs.length,bw=(W-pl-pr)/n,v=yrs.map(y=>[+((S.years[y]||{}).t||{})[k]||0,+((S.years[y]||{}).r||{})[k]||0]);
@@ -162,63 +227,67 @@ function bars(yrs,k,short){const W=720,H=170,pl=6,pr=6,pt=22,pb=22,n=yrs.length,
     return `<g><title>${y}: target ${short(t)}${r?' · realisasi '+short(r):''}</title><rect x="${xo}" y="${H-pb-h(t)}" width="${w}" height="${Math.max(h(t),t?1:0)}" rx="3" fill="${y===cy?'#9fcfbe':'#d5e9e1'}"/>${r?`<rect x="${xo+w*.22}" y="${H-pb-h(r)}" width="${w*.56}" height="${h(r)}" rx="2" fill="#1f6f5c"/>`:''}
     ${(j===n-1||j%Math.ceil(n/6)===0)&&t?`<text x="${x+bw/2}" y="${H-pb-h(t)-6}" text-anchor="middle" font-size="11" fill="#76756f">${short(t)}</text>`:''}
     <text x="${x+bw/2}" y="${H-6}" text-anchor="middle" font-size="10.5" fill="${y===cy?'#1d1d1b':'#a9a8a1'}" font-weight="${y===cy?700:400}">'${y.slice(2)}</text></g>`}).join('')+'</svg>'}
-const shortRp=n=>n>=1e12?(Math.round(n/1e11)/10).toLocaleString('id-ID')+' T':n>=1e9?(Math.round(n/1e8)/10).toLocaleString('id-ID')+' M':n>=1e6?Math.round(n/1e6)+' jt':nf(n);
+const shortRp=n=>n>=1e12?(Math.round(n/1e11)/10).toLocaleString('en-US')+' tn':n>=1e9?(Math.round(n/1e8)/10).toLocaleString('en-US')+' bn':n>=1e6?Math.round(n/1e6)+' mn':nf(n);
 /* ---------- flywheel ---------- */
 let fwStep=0,fwTimer=null,fwPaused=false;
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function fwData(){return ideaSeq().map(i=>({i,yr:startOf(i).slice(0,4)}))}
 function flywheel(){const D=fwData(),n=D.length;if(n<2)return'';const C=300,R=228,ang=k=>-Math.PI/2+k*2*Math.PI/n,gap=Math.min(.07,Math.PI/n*.6);
   const arc=k=>{const a1=ang(k)+gap,a2=ang(k+1)-gap;return`M${C+R*Math.cos(a1)} ${C+R*Math.sin(a1)} A${R} ${R} 0 0 1 ${C+R*Math.cos(a2)} ${C+R*Math.sin(a2)}`};
-  let g=`<svg viewBox="0 0 600 600" class="fw-svg" role="img" aria-label="Flywheel roadmap"><defs><radialGradient id="fwCoin"><stop offset="0" stop-color="#ffe58a"/><stop offset="1" stop-color="#e0a100"/></radialGradient></defs>
+  let g=`<svg viewBox="0 0 600 600" class="fw-svg" role="img" aria-label="Business flywheel"><defs><radialGradient id="fwCoin"><stop offset="0" stop-color="#ffe58a"/><stop offset="1" stop-color="#e0a100"/></radialGradient></defs>
     <circle cx="${C}" cy="${C}" r="${R+30}" class="fw-ring"/><circle cx="${C}" cy="${C}" r="${R-30}" class="fw-ring in"/>`;
   D.forEach((d,k)=>{g+=`<path id="fwA${k}" d="${arc(k)}" class="fw-arc" data-k="${k}"/>`});
   if(!reduceMotion)D.forEach((d,k)=>{g+=`<circle r="5" fill="url(#fwCoin)" stroke="#b98500" stroke-width=".8"><animateMotion dur="1.3s" begin="${(k*0.07).toFixed(2)}s" repeatCount="indefinite"><mpath href="#fwA${k}"/></animateMotion></circle>`});
   D.forEach((d,k)=>{const a=ang(k),x=C+R*Math.cos(a),y=C+R*Math.sin(a);
     g+=`<g class="fw-node" data-k="${k}" tabindex="0" role="button" aria-label="${esc(d.i.title)}"><title>${k+1}. ${esc(d.i.title)}</title><circle cx="${x}" cy="${y}" r="15"/><text x="${x}" y="${y+4.5}" text-anchor="middle" class="fw-num">${k+1}</text></g>`});
   g+=`<foreignObject x="${C-165}" y="${C-140}" width="330" height="280"><div xmlns="http://www.w3.org/1999/xhtml" class="fw-center" id="fwCenter"></div></foreignObject></svg>`;
-  return `<div class="card fw"><div class="ch-h"><b>Flywheel: laba roadmap sebelumnya jadi modal roadmap berikutnya</b><button class="fw-play" id="fwPlay">${fwPaused?'▶ Putar':'❚❚ Jeda'}</button></div>${g}
+  return `<div class="card fw"><div class="ch-h"><b>Flywheel: each business's profit funds the next one</b><button class="fw-play" id="fwPlay">${fwPaused?'▶ Play':'❚❚ Pause'}</button></div>${g}
     <ol class="fw-list" id="fwList">${D.map((d,k)=>`<li><button data-fw="${k}" title="${esc(d.i.title)}"><i>${k+1}</i>${esc(d.i.title.length>28?d.i.title.slice(0,26)+'…':d.i.title)}</button></li>`).join('')}</ol></div>`}
 function fwShow(k){const D=fwData(),n=D.length;if(!n||!$('#fwCenter'))return;k=(k+n)%n;fwStep=k;const d=D[k],nx=D[(k+1)%n],pv=D[(k-1+n)%n];
   document.querySelectorAll('.fw-node').forEach(e=>e.classList.toggle('on',+e.dataset.k===k));
   document.querySelectorAll('.fw-arc').forEach(e=>e.classList.toggle('on',+e.dataset.k===k||+e.dataset.k===(k-1+n)%n));
   document.querySelectorAll('.fw-list button').forEach(e=>e.classList.toggle('on',+e.dataset.fw===k));
   const L=$('#fwList'),B=L&&L.querySelector(`[data-fw="${k}"]`);if(B)L.scrollTo({left:B.parentNode.offsetLeft-L.clientWidth/2+B.offsetWidth/2,behavior:'smooth'});
-  const fund=k===0?'Modal awal dari alokasi yang sudah ada':`Didanai laba <b>#${k}</b> ${esc(pv.i.title)} & sebelumnya`;
-  const out=k===n-1?`Arus kas & fee kembali memutar roda dari <b>#1</b>`:`Labanya ikut mendanai <b>#${k+2}</b> ${esc(nx.i.title)}${nx.i.capital?' ('+rp(nx.i.capital)+')':''}`;
-  $('#fwCenter').innerHTML=`<small>#${k+1} dari ${n}${d.yr?' · mulai '+d.yr:''}${d.i.unit?' · '+esc(uname(d.i.unit)):''}</small><h3 data-open="${d.i.id}">${esc(d.i.title)}</h3><em>${d.i.capital?'Modal '+rp(d.i.capital):'Modal belum diisi'}</em><p>${fund}</p><p class="out">→ ${out}</p>`}
+  const fund=k===0?'Funded from existing starting capital':`Funded by profit from <b>#${k}</b> ${esc(pv.i.title)} & earlier`;
+  const out=k===n-1?`Cash flow & fees spin the wheel again from <b>#1</b>`:`Its profit helps fund <b>#${k+2}</b> ${esc(nx.i.title)}${nx.i.capital?' ('+rp(nx.i.capital)+')':''}`;
+  $('#fwCenter').innerHTML=`<small>#${k+1} of ${n}${d.yr?' · starts '+d.yr:''}${d.i.unit?' · '+esc(uname(d.i.unit)):''}</small><h3 data-open="${d.i.id}">${esc(d.i.title)}</h3><em>${d.i.capital?'Capital '+rp(d.i.capital):'Capital not set'}${d.i.income?' · '+rp(d.i.income)+'/mo':''}</em><p>${fund}</p><p class="out">→ ${out}</p>`}
 function fwStart(){clearInterval(fwTimer);fwShow(fwStep);if(!fwPaused&&!reduceMotion)fwTimer=setInterval(()=>{if(!$('#fwCenter')||view!=='ms'){clearInterval(fwTimer);return}fwShow(fwStep+1)},2600)}
 function rMs(){const yrs=yearsList(),all=S.ideas.flatMap(i=>i.ms.map(m=>({m,i}))),cy=today().slice(0,4);
-  $('#msSub').textContent=yrs.length?`${yrs[0]} → ${yrs[yrs.length-1]} · ${all.filter(x=>x.m.done).length}/${all.length} milestone tercapai`:'Isi target tahunan & tanggal milestone untuk melihat perjalananmu.';
+  $('#msSub').textContent=yrs.length?`${yrs[0]} → ${yrs[yrs.length-1]} · ${all.filter(x=>x.m.done).length}/${all.length} milestones hit`:'Fill in yearly targets & milestone dates to see your roadmap.';
   const first={};S.ideas.forEach(i=>i.ms.forEach(m=>{if(m.date){const k=i.unit||'';if(!first[k]||m.date<first[k])first[k]=m.date}}));
   const nodate=all.filter(x=>!x.m.date);
   const row=({m,i})=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-i="${i.id}" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}<button class="rt" data-open="${i.id}">${esc(i.title)}</button></span></label>${m.date?`<small>${fmtDM(m.date)}</small>`:''}</li>`;
-  $('#msBody').innerHTML=flywheel()+(yrs.length?`<div class="charts"><div class="card"><div class="ch-h"><b>Omzet</b><span><i class="lg t"></i>Target <i class="lg r"></i>Realisasi</span></div>${bars(yrs,'omzet',shortRp)}</div>
-    <div class="card"><div class="ch-h"><b>Karyawan</b><span>orang</span></div>${bars(yrs,'emp',nf)}</div></div>
+  $('#msBody').innerHTML=flywheel()+planner()+(yrs.length?`<div class="charts"><div class="card"><div class="ch-h"><b>Revenue</b><span><i class="lg t"></i>Target <i class="lg r"></i>Actual</span></div>${bars(yrs,'omzet',shortRp)}</div>
+    <div class="card"><div class="ch-h"><b>Employees</b><span>people</span></div>${bars(yrs,'emp',nf)}</div></div>
     <div class="chips ynav">${yrs.map(y=>`<a class="chip ${y===cy?'on':''}" href="#y${y}">${y}</a>`).join('')}</div>`:'')
   +yrs.map((y,n)=>{const yd=Y(y),list=all.filter(x=>x.m.date&&x.m.date.slice(0,4)===y).sort((a,b)=>a.m.date.localeCompare(b.m.date)),dn=list.filter(x=>x.m.done).length;
     const starts=ideaSeq().filter(i=>startOf(i).slice(0,4)===y),need=starts.reduce((a,i)=>a+(+i.capital||0),0),no=seqNo();
-    return `<section class="yr ${y===cy?'now':''} ${y<cy?'past':''}" id="y${y}"><div class="yr-h"><h2>${y}</h2><span>${y===cy?'Tahun ini · ':''}${list.length?dn+'/'+list.length+' milestone':'Visi'}</span></div>
-    ${starts.length?`<div class="yr-start"><span>Roadmap baru${need?` · butuh modal <b>${rp(need)}</b>`:''}</span>${starts.map(i=>`<button data-open="${i.id}"><i>#${no[i.id]}</i>${esc(i.title)}${i.capital?`<small>${rp(i.capital)}</small>`:''}</button>`).join('')}</div>`:''}
-    <table class="ytbl"><thead><tr><th></th><th>Target</th><th>Realisasi</th></tr></thead><tbody>${YK.map(([k,l,u])=>{const t=yd.t[k],r=yd.r[k],pc=t&&r?Math.round(r/t*100):null;
+    return `<section class="yr ${y===cy?'now':''} ${y<cy?'past':''}" id="y${y}"><div class="yr-h"><h2>${y}</h2><span>${y===cy?'This year · ':''}${list.length?dn+'/'+list.length+' milestones':'Vision'}</span></div>
+    ${starts.length?`<div class="yr-start"><span>New businesses${need?` · capital needed <b>${rp(need)}</b>`:''}</span>${starts.map(i=>`<button data-open="${i.id}"><i>#${no[i.id]}</i>${esc(i.title)}${i.capital?`<small>${rp(i.capital)}</small>`:''}</button>`).join('')}</div>`:''}
+    <table class="ytbl"><thead><tr><th></th><th>Target</th><th>Actual</th></tr></thead><tbody>${YK.map(([k,l,u])=>{const t=yd.t[k],r=yd.r[k],pc=t&&r?Math.round(r/t*100):null;
       return `<tr><th>${l}<small>${u}</small></th><td><input class="num" data-y="${y}" data-s="t" data-k="${k}" value="${nf(t)}" inputmode="numeric" placeholder="–"></td><td><input class="num" data-y="${y}" data-s="r" data-k="${k}" value="${nf(r)}" inputmode="numeric" placeholder="–">${pc!==null?`<em class="${pc>=100?'ok':''}">${pc}%</em>`:''}</td></tr>`}).join('')}</tbody></table>
     ${list.length?`<ul class="tgt">${list.map(row).join('')}</ul>`:''}</section>`}).join('')
-  +`<button class="btn soft addyr" data-addyr>+ Tambah tahun</button>`
-  +(nodate.length?`<section class="yr"><div class="yr-h"><h2>Belum bertanggal</h2><span>${nodate.length} milestone</span></div><ul class="tgt">${nodate.map(row).join('')}</ul></section>`:'');fwStart()}
+  +`<button class="btn soft addyr" data-addyr>+ Add year</button>`
+  +(nodate.length?`<section class="yr"><div class="yr-h"><h2>No date yet</h2><span>${nodate.length} milestones</span></div><ul class="tgt">${nodate.map(row).join('')}</ul></section>`:'');fwStart()}
 const mb=$('#msBody');
-mb.addEventListener('click',e=>{const fn=e.target.closest('.fw-node,[data-fw]');if(e.target.closest('#fwCenter [data-open]'))return openIdea(e.target.closest('[data-open]').dataset.open);if(fn){fwPaused=true;clearInterval(fwTimer);fwShow(+(fn.dataset.k??fn.dataset.fw));$('#fwPlay').textContent='▶ Putar';return}
-  if(e.target.id==='fwPlay'){fwPaused=!fwPaused;e.target.textContent=fwPaused?'▶ Putar':'❚❚ Jeda';fwStart();return}
+mb.addEventListener('click',e=>{const fn=e.target.closest('.fw-node,[data-fw]');if(e.target.closest('#fwCenter [data-open]'))return openIdea(e.target.closest('[data-open]').dataset.open);if(fn){fwPaused=true;clearInterval(fwTimer);fwShow(+(fn.dataset.k??fn.dataset.fw));$('#fwPlay').textContent='▶ Play';return}
+  if(e.target.id==='fwPlay'){fwPaused=!fwPaused;e.target.textContent=fwPaused?'▶ Play':'❚❚ Pause';fwStart();return}
   const o=e.target.closest('[data-open]');if(o){e.preventDefault();return openIdea(o.dataset.open)}
   if(e.target.closest('[data-addyr]')){const ys=yearsList(),n=String(ys.length?+ys[ys.length-1]+1:+today().slice(0,4));Y(n);save();rMs();document.getElementById('y'+n).scrollIntoView({behavior:'smooth'})}
   const a=e.target.closest('.ynav a');if(a){e.preventDefault();document.querySelector(a.getAttribute('href')).scrollIntoView({behavior:'smooth',block:'start'})}});
-mb.addEventListener('input',e=>{const t=e.target;if(!t.classList.contains('num'))return;const n=toNum(t.value);t.value=n?n.toLocaleString('id-ID'):'';const o=Y(t.dataset.y)[t.dataset.s];if(n)o[t.dataset.k]=n;else delete o[t.dataset.k];save()});
+mb.addEventListener('toggle',e=>{if(e.target.classList.contains('plan'))planOpen=e.target.open},true);
+mb.addEventListener('input',e=>{const t=e.target;
+  if(t.hasAttribute('data-mn')){idea(t.dataset.pid)[t.dataset.pf]=fromMn(t.value);save();return}
+  if(t.dataset.pf||(t.dataset.pp&&t.dataset.pp!=='prio')){const n=toNum(t.value);t.value=t.dataset.pp&&t.dataset.pp!=='cash'?String(n):nf(n);if(t.dataset.pf)idea(t.dataset.pid)[t.dataset.pf]=n;else S.plan[t.dataset.pp]=n;save();return}if(!t.classList.contains('num'))return;const n=toNum(t.value);t.value=n?n.toLocaleString('id-ID'):'';const o=Y(t.dataset.y)[t.dataset.s];if(n)o[t.dataset.k]=n;else delete o[t.dataset.k];save()});
 mb.addEventListener('change',e=>{const t=e.target,y=scrollY;
+  if(t.dataset.pf||t.dataset.pp){if(t.dataset.pp==='prio')S.plan.prio=t.value;const i=t.dataset.pid&&idea(t.dataset.pid);plannedToast(reschedule(),i);fwStep=0;keepFocus(rMs);return}
   if(t.classList.contains('num')){rMs();scrollTo(0,y);return}
   if(!t.dataset.m)return;const i=idea(t.dataset.i),m=i.ms.find(x=>x.id===t.dataset.m);m.done=t.checked;if(m.done&&i.status==='ide')i.status='jalan';if(!m.done&&i.status==='selesai')i.status='jalan';
-  if(m.done&&i.ms.every(x=>x.done)){i.status='selesai';toast('Semua target tercapai — roadmap ditandai Selesai 🎉')}else if(m.done)toast('Milestone tercapai ✓');save();rMs();scrollTo(0,y)});
+  if(m.done&&i.ms.every(x=>x.done)){i.status='selesai';toast('All targets hit — business marked Done 🎉')}else if(m.done)toast('Milestone hit ✓');save();rMs();scrollTo(0,y)});
 
 /* ---------- canvas ---------- */
 const narrow=matchMedia('(max-width:720px)');
-const cellTa=(id,k)=>`<textarea class="cell" data-i="${id}" data-k="${k}" rows="2" placeholder="Satu poin per baris">${esc(((S.bmc[id]||{})[k]||[]).map(x=>x.t).join('\n'))}</textarea>`;
+const cellTa=(id,k)=>`<textarea class="cell" data-i="${id}" data-k="${k}" rows="2" placeholder="One point per line">${esc(((S.bmc[id]||{})[k]||[]).map(x=>x.t).join('\n'))}</textarea>`;
 function bmcTable(id,compact){const B=Object.fromEntries(BMC.map(([k,t,h],n)=>[k,{t,h,n:n+1}]));
   const head=k=>`<div class="ch"><i>${B[k].n}</i>${B[k].t}</div><div class="hint">${B[k].h}</div>`;
   if(compact)return `<table class="bmct compact"><tbody>${BMC.map(([k])=>`<tr class="${k==='vp'?'vp':''}"><th>${head(k)}</th><td>${cellTa(id,k)}</td></tr>`).join('')}</tbody></table>`;
@@ -229,10 +298,10 @@ function bmcTable(id,compact){const B=Object.fromEntries(BMC.map(([k,t,h],n)=>[k
   <tr class="bottom">${td('cost','colspan="5"')}${td('rev','colspan="5"')}</tr></tbody></table>`}
 function growCells(root){root.querySelectorAll('textarea.cell').forEach(grow)}
 function rBmc(){if(!idea(bmcIdea))bmcIdea=(ideaSorted()[0]||{}).id||null;
-  if(!bmcIdea){$('#bmcChips').innerHTML='';$('#bmc').innerHTML=`<div class="empty"><h3>Belum ada roadmap</h3><p>Buat roadmap dulu, lalu isi BMC-nya.</p></div>`;return}
+  if(!bmcIdea){$('#bmcChips').innerHTML='';$('#bmc').innerHTML=`<div class="empty"><h3>No businesses yet</h3><p>Add a business first, then fill in its BMC.</p></div>`;return}
   const i=idea(bmcIdea),u=unit(i.unit);
-  $('#bmcChips').innerHTML=`<div class="pick"><select class="sel" id="bmcSel" aria-label="Pilih roadmap">${ideaOptions(bmcIdea)}</select><button class="btn soft" data-open="${i.id}">Langkah & milestone</button></div>`;
-  $('#bmc').innerHTML=`<div class="bmc-title"><h2>${esc(i.title||'Tanpa judul')}</h2>${u?`<span>${esc(u.name)}${u.entity?' · '+esc(u.entity):''}</span>`:''}</div>`+bmcTable(i.id,narrow.matches);growCells($('#bmc'))}
+  $('#bmcChips').innerHTML=`<div class="pick"><select class="sel" id="bmcSel" aria-label="Choose business">${ideaOptions(bmcIdea)}</select><button class="btn soft" data-open="${i.id}">Milestones</button></div>`;
+  $('#bmc').innerHTML=`<div class="bmc-title"><h2>${esc(i.title||'Untitled')}</h2>${u?`<span>${esc(u.name)}${u.entity?' · '+esc(u.entity):''}</span>`:''}</div>`+bmcTable(i.id,narrow.matches);growCells($('#bmc'))}
 narrow.addEventListener('change',()=>{if(view==='bmc')rBmc();if(openId)rSheet()});
 $('#bmcChips').onchange=e=>{if(e.target.id==='bmcSel'){bmcIdea=e.target.value;rBmc()}};
 $('#bmcChips').onclick=e=>{const o=e.target.closest('[data-open]');if(o)openIdea(o.dataset.open)};
@@ -244,30 +313,68 @@ $('#bmc').addEventListener('input',onCell);
 const menu=$('#menu');
 $('#menuBtn').onclick=e=>{e.stopPropagation();menu.hidden=!menu.hidden};
 document.addEventListener('click',e=>{if(!menu.hidden&&!menu.contains(e.target))menu.hidden=true});
-function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
 async function copy(t){try{await navigator.clipboard.writeText(t)}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}}
-const slug=()=>(S.name||'bisnis').replace(/[^\w-]+/g,'_')+'_'+today();
-function planRows(){const r=[['Unit','Entitas','Roadmap','Status','Jenis','Item','Tanggal target','Selesai']];
-  S.ideas.forEach(i=>{const u=unit(i.unit)||{},base=[u.name||'Lainnya',u.entity||'',i.title,STATUS[i.status]];if(!i.steps.length&&!i.ms.length)r.push([...base,'','','','']);
-    i.steps.forEach(s=>r.push([...base,'Langkah',s.t,'',s.done?'Ya':'Belum']));sortMs(i.ms).forEach(m=>r.push([...base,'Milestone',m.t,m.date||'',m.done?'Ya':'Belum']))});return r}
-const tsv=r=>r.map(x=>x.map(v=>String(v??'').replace(/[\t\n\r]+/g,' ')).join('\t')).join('\n');
-const csv=r=>'﻿'+r.map(x=>x.map(v=>{v=String(v??'');return/[",\n\r;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');
+/* ---------- Google Sheets backup (via the user's own Apps Script web app) ---------- */
+const GSK='bizplanner.gs';
+const GS=Object.assign({url:'',key:'',last:'',auto:true},JSON.parse(localStorage.getItem(GSK)||'{}'));
+if(!GS.key)GS.key=uid()+uid();const gsSave=()=>localStorage.setItem(GSK,JSON.stringify(GS));gsSave();
+const gsCode=()=>`// BizPlanner backup — paste into Extensions → Apps Script, then Deploy → New deployment → Web app
+const KEY='${GS.key}';
+function doPost(e){const d=JSON.parse(e.postData.contents);if(d.key!==KEY)return out({ok:false,error:'wrong key'});
+  const ss=SpreadsheetApp.getActive();Object.keys(d.tables).forEach(n=>put(ss,n,d.tables[n]));
+  const raw=JSON.stringify(d.data),rows=[['Do not edit — the app restores from this sheet']];for(let i=0;i<raw.length;i+=40000)rows.push([raw.slice(i,i+40000)]);
+  put(ss,'_backup',rows);return out({ok:true})}
+function doGet(e){if(e.parameter.key!==KEY)return out({ok:false,error:'wrong key'});const sh=SpreadsheetApp.getActive().getSheetByName('_backup');
+  if(!sh||sh.getLastRow()<2)return out({ok:false,error:'no backup yet'});
+  return out({ok:true,data:JSON.parse(sh.getRange(2,1,sh.getLastRow()-1,1).getValues().map(r=>r[0]).join(''))})}
+function put(ss,name,rows){const sh=ss.getSheetByName(name)||ss.insertSheet(name);sh.clear();if(!rows.length)return;
+  const w=Math.max(...rows.map(r=>r.length));sh.getRange(1,1,rows.length,w).setNumberFormat('@').setValues(rows.map(r=>{r=r.map(v=>v==null?'':String(v));while(r.length<w)r.push('');return r}));
+  sh.setFrozenRows(1);sh.getRange(1,1,1,w).setFontWeight('bold')}
+function out(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON)}`;
+function gsTables(){const no=seqNo(),seq=ideaSeq();
+  return{'Businesses':[['#','Business','Unit','Status','Capital (Rp)','Income / month (Rp)','Starts','Milestones hit','Goal & notes'],...seq.map(i=>[no[i.id],i.title,uname(i.unit),STATUS[i.status],i.capital||'',i.income||'',startOf(i),i.ms.filter(m=>m.done).length+'/'+i.ms.length,i.why])],
+    'Milestones':[['#','Business','Milestone','Target date','Done'],...seq.flatMap(i=>sortMs(i.ms).map(m=>[no[i.id],i.title,m.t,m.date||'',m.done?'Yes':'No']))],
+    'BMC':[['#','Business',...BMC.map(b=>b[1])],...seq.map(i=>[no[i.id],i.title,...BMC.map(([k])=>((S.bmc[i.id]||{})[k]||[]).map(x=>'• '+x.t).join('\n'))])],
+    'Yearly targets':[['Year',...YK.flatMap(([,l])=>[l+' target',l+' actual'])],...yearsList().map(y=>[y,...YK.flatMap(([k])=>[(Y(y).t[k]||''),(Y(y).r[k]||'')])])]}}
+let gsBusy=false,gsTimer=null;
+async function gsBackup(quiet){if(!GS.url||gsBusy)return;gsBusy=true;gsUI();
+  try{const r=await fetch(GS.url,{method:'POST',body:JSON.stringify({key:GS.key,tables:gsTables(),data:S})});const j=await r.json();if(!j.ok)throw new Error(j.error||'failed');
+    GS.last=new Date().toISOString();GS.dirty=false;gsSave();if(!quiet)toast('Backed up to Google Sheets ✓')}
+  catch(e){if(!quiet)toast(navigator.onLine?'Backup failed — check the web app URL & access (Anyone)':'Offline — will back up when you are online')}
+  gsBusy=false;gsUI()}
+function gsAuto(){if(!GS.url||!GS.auto)return;GS.dirty=true;clearTimeout(gsTimer);gsTimer=setTimeout(()=>navigator.onLine&&gsBackup(true),20000)}
+addEventListener('online',()=>{if(GS.url&&GS.auto&&GS.dirty)gsBackup(true)});
+const ago=t=>{if(!t)return'never';const m=Math.round((Date.now()-new Date(t))/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
+function gsUI(){$('#gsState').textContent=GS.url?`Last backup: ${ago(GS.last)}`:'Not connected yet';const b=$('#gsBody');if(!$('#gsDlg').open)return;
+  b.innerHTML=GS.url?`<div class="stat">Connected · last backup <b>${ago(GS.last)}</b></div>
+    <button class="btn big" id="gsNow" ${gsBusy?'disabled':''}>${gsBusy?'Backing up…':'Back up now'}</button>
+    <label class="chk"><input type="checkbox" id="gsAuto" ${GS.auto?'checked':''}> Back up automatically after changes</label>
+    <p>Your sheet gets tabs: Businesses, Milestones, BMC, Yearly targets — plus a hidden-style <code>_backup</code> tab used to restore.</p>
+    <div class="links"><button id="gsRestore">Restore from Google Sheets</button><button id="gsOff">Disconnect</button><button id="gsSeed" class="warn">Reset to starting data</button></div>`
+  :`<p>One-time setup (about 2 minutes). Your data goes only to your own Google Sheet.</p>
+    <ol><li>Open <b>sheets.new</b> on a computer and name the sheet, e.g. “BizPlanner backup”.</li>
+    <li>Go to <b>Extensions → Apps Script</b>, delete what is there and paste the code. <button class="btn soft" id="gsCopy" style="margin-top:6px">Copy code</button></li>
+    <li>Click <b>Deploy → New deployment → Web app</b>. Execute as: <b>Me</b>. Who has access: <b>Anyone</b>. Deploy and allow access.</li>
+    <li>Copy the <b>Web app URL</b> and paste it here:</li></ol>
+    <input id="gsUrl" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url" autocomplete="off">
+    <button class="btn big" id="gsConnect">Connect & back up</button>
+    <div class="links"><button id="gsSeed" class="warn">Reset to starting data</button></div>`}
+const gd=$('#gsDlg');$('#gsClose').onclick=()=>gd.close();
+gd.addEventListener('click',async e=>{const id=e.target.id;
+  if(id==='gsCopy'){await copy(gsCode());toast('Code copied — paste it into Apps Script')}
+  else if(id==='gsConnect'){const u=$('#gsUrl').value.trim();if(!/^https:\/\/script\.google(usercontent)?\.com\/.+/.test(u)){toast('Paste the Web app URL from Apps Script');return}GS.url=u;gsSave();await gsBackup();if(!GS.last){GS.url='';gsSave()}gsUI()}
+  else if(id==='gsNow')gsBackup();
+  else if(id==='gsOff'&&confirm('Disconnect this Google Sheet? Your sheet stays as it is.')){GS.url='';GS.last='';gsSave();gsUI()}
+  else if(id==='gsRestore'){if(!confirm('Replace the data on this device with the last backup in Google Sheets?'))return;
+    try{const j=await(await fetch(GS.url+(GS.url.includes('?')?'&':'?')+'key='+encodeURIComponent(GS.key))).json();if(!j.ok)throw new Error(j.error);S=toV3(norm(j.data));if(S.planned!==2){S.planned=2;reschedule()}save();render();toast('Restored from Google Sheets');gd.close()}
+    catch(err){toast('Restore failed: '+(err.message||'check the connection'))}}
+  else if(id==='gsSeed'){if(typeof SEED!=='undefined'&&confirm('Replace all data with the starting data from Roadmap.xlsx? Your changes on this device will be lost.')){S=norm(JSON.parse(JSON.stringify(SEED)));S.planned=2;reschedule();render();toast('Starting data loaded');gd.close()}}});
+gd.addEventListener('change',e=>{if(e.target.id==='gsAuto'){GS.auto=e.target.checked;gsSave()}});
 let deferred;
-const M={
-  install:async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;menu.querySelector('[data-m=install]').hidden=true},
-  backup:()=>{dl('BizPlanner_'+slug()+'.json',JSON.stringify(S,null,2),'application/json');toast('Cadangan diunduh')},
-  restore:()=>$('#file').click(),
-  copyPlan:async()=>{await copy(tsv(planRows()));toast('Tersalin. Tempel di sel A1 Google Sheets')},
-  copyBmc:async()=>{await copy(tsv([['Roadmap','Unit',...BMC.map(b=>b[1])],...ideaSorted().map(i=>[i.title,uname(i.unit),...BMC.map(([k])=>((S.bmc[i.id]||{})[k]||[]).map(x=>'• '+x.t).join('  '))])]));toast('Canvas tersalin. Tempel di Google Sheets')},
-  copyYears:async()=>{await copy(tsv([['Tahun',...YK.flatMap(([,l])=>[l+' target',l+' realisasi'])],...yearsList().map(y=>[y,...YK.flatMap(([k])=>[(Y(y).t[k]||''),(Y(y).r[k]||'')])])]));toast('Target tahunan tersalin. Tempel di Google Sheets')},
-  csv:()=>dl('Rencana_'+slug()+'.csv',csv(planRows()),'text/csv'),
-  print:()=>setTimeout(print,100),
-  seed:()=>{if(typeof SEED!=='undefined'&&confirm('Ganti semua data dengan data awal dari Roadmap.xlsx? Perubahanmu akan hilang.')){S=norm(JSON.parse(JSON.stringify(SEED)));save();render();toast('Data awal dimuat')}},
-  reset:()=>{if(confirm('Hapus SEMUA roadmap, milestone, dan canvas? Sebaiknya simpan cadangan dulu.')){S=norm({});save();render();toast('Data dihapus')}}};
+const M={install:async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;menu.querySelector('[data-m=install]').hidden=true},
+  gs:()=>{gd.showModal();gsUI()}};
 menu.onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;menu.hidden=true;M[b.dataset.m]()};
-$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const d=JSON.parse(await f.text());const n=d.ideas?norm(d):d.milestones||d.bmc?migrate(d):null;if(!n)throw 0;
-    if(!confirm('Ganti data sekarang dengan isi "'+f.name+'"?'))return;S=n;save();render();toast('Data dipulihkan')}catch(err){toast('File tidak dikenali')}};
+gsUI();
 
 /* ---------- PWA ---------- */
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
