@@ -7,7 +7,8 @@ const $=s=>document.querySelector(s);
 const uid=()=>Math.random().toString(36).slice(2,10);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const fmt=d=>d?new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:d.slice(0,4)===today().slice(0,4)?undefined:'numeric'}):'';
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmt=d=>d?(+d.slice(8,10))+' '+MON[+d.slice(5,7)-1]+(d.slice(0,4)===today().slice(0,4)?'':' '+d.slice(0,4)):'';
 const late=m=>m.date&&!m.done&&m.date<today();
 const rp=n=>{n=+n||0;if(!n)return'';const f=(v,u)=>'Rp'+(Math.round(v*10)/10).toLocaleString('en-US')+' '+u;return n>=1e12?f(n/1e12,'tn'):n>=1e9?f(n/1e9,'bn'):n>=1e6?f(n/1e6,'mn'):'Rp'+n.toLocaleString('en-US')};
 const toNum=v=>+String(v||'').replace(/[^\d]/g,'')||0;
@@ -136,7 +137,7 @@ const SRANK={jalan:0,ide:1,tunda:2,selesai:3};
 const ideaSeq=()=>S.ideas.slice().sort((x,y)=>(inPlan(y)-inPlan(x))||(SRANK[x.status]??1)-(SRANK[y.status]??1)||(startOf(x)||'9999').slice(0,7).localeCompare((startOf(y)||'9999').slice(0,7))||(+x.capital||0)-(+y.capital||0)||(x.created||0)-(y.created||0));
 /* ---------- penjadwal otomatis: modal & income ---------- */
 const mIdx=s=>{const[y,m]=s.split('-');return +y*12+(+m-1)},mStr=t=>Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');
-const blnTh=t=>new Date(Math.floor(t/12),t%12,1).toLocaleDateString('en-GB',{month:'short',year:'numeric'});
+const blnTh=t=>MON[t%12]+' '+Math.floor(t/12);
 function addMonths(d,k){const[y,m,dd]=d.split('-').map(Number),last=dd===new Date(y,m,0).getDate(),t=y*12+m-1+k,ny=Math.floor(t/12),nm=t%12+1,dim=new Date(ny,nm,0).getDate();
   return ny+'-'+String(nm).padStart(2,'0')+'-'+String(last?dim:Math.min(dd,dim)).padStart(2,'0')}
 const pinned=i=>i.status==='jalan'||i.status==='selesai'||i.ms.some(m=>m.done);
@@ -226,7 +227,7 @@ function bizCard(i,no){const po=pathOf(i),col=po?po.p.color:'#9a978d',st=unlocke
   const row=m=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-i="${i.id}" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}</span></label>${m.date?`<small>${fmt(m.date)}</small>`:''}</li>`;
   return `<div class="idea biz" data-id="${i.id}" style="--pc:${col}"><div class="biz-h"><div>
      <div class="bmeta">${no[i.id]?`<b>#${no[i.id]}</b>`:'<em class="stag later">Later</em>'}${starter(i)?'<em class="stag">Starter</em>':''}<span class="${st}">${st==='on'?'✓ Unlocked':st==='later'?'Not in the shortlist':t!=null?'🔒 Starts '+blnTh(t):'🔒 Locked'}</span></div>
-     <h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${po?`<p class="goal"><i style="background:${col}"></i>${esc(po.p.name)} · stage ${po.k+1} of ${po.p.stages.length}${po.k===po.p.stages.length-1&&po.p.goal?' · 🏁 '+esc(po.p.goal):''}</p>`:''}<p class="bsum">${[i.capital?rp(i.capital)+' needed'+(i.alloc?` · ${rp(i.alloc)} allocated`:''):'No capital needed',i.income?rp(i.income)+'/mo net':'',i.income?`<span class="nw">ROI <b>${+i.capital?Math.round(roi(i)*100)+'%':'∞'}</b>/yr</span>`:'',`<span class="rate" title="Rating = ecosystem fit ${i.fit||3}/5${i.fitWhy?': '+esc(i.fitWhy):''}">${'★'.repeat(i.fit||3)}<u>${'★'.repeat(5-(i.fit||3))}</u></span>`,STATUS[i.status]].filter(Boolean).join(' · ')}</p></div>
+     <h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${po?`<p class="goal"><i style="background:${col}"></i>${esc(po.p.name)} · stage ${po.k+1} of ${po.p.stages.length}${po.k===po.p.stages.length-1&&po.p.goal?' · 🏁 '+esc(po.p.goal):''}</p>`:''}<p class="bsum">${[i.capital?rp(i.capital)+' needed':'No capital needed',i.capital&&i.alloc?rp(i.alloc)+' allocated':'',i.income?rp(i.income)+'/mo net':'',i.income?`<span class="nw">ROI <b>${+i.capital?Math.round(roi(i)*100)+'%':'∞'}</b>/yr</span>`:'',`<span class="rate" title="Rating = ecosystem fit ${i.fit||3}/5${i.fitWhy?': '+esc(i.fitWhy):''}">${'★'.repeat(i.fit||3)}<u>${'★'.repeat(5-(i.fit||3))}</u></span>`,STATUS[i.status]].filter(Boolean).map(x=>`<span class="nw">${x}</span>`).join(' · ')}</p></div>
      <button class="lnk" data-open="${i.id}">Detail →</button></div>
    <div class="tgt-h"><span>${ex?'All targets':'Next deadlines'}</span><b>${done.length}/${i.ms.length} done</b></div>
    ${show.length?`<ul class="tgt">${show.map(row).join('')}</ul>`:`<p class="none">${i.ms.length?'All targets done 🎉 — add the next one below.':'No targets yet — add one below.'}</p>`}
@@ -353,7 +354,7 @@ function planner(){const P=S.plan,seq=ideaSeq(),r=simulate(),at=y=>(r.inc.find(x
 /* ---------- milestones ---------- */
 const YK=[['omzet','Revenue','Rp'],['laba','Net profit','Rp'],['aset','Total assets','Rp'],['emp','Employees','people']];
 const nf=n=>n||n===0?(+n).toLocaleString('en-US'):'';
-const fmtDM=d=>new Date(d+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+const fmtDM=d=>(+d.slice(8,10))+' '+MON[+d.slice(5,7)-1];
 function yearsList(){const ys=new Set(Object.keys(S.years));S.ideas.filter(inPlan).forEach(i=>i.ms.forEach(m=>m.date&&ys.add(m.date.slice(0,4))));return[...ys].sort()}
 const Y=y=>S.years[y]=S.years[y]||{t:{},r:{}};
 function bars(yrs,k,short){const W=720,H=170,pl=6,pr=6,pt=22,pb=22,n=yrs.length,bw=(W-pl-pr)/n,v=yrs.map(y=>[+((S.years[y]||{}).t||{})[k]||0,+((S.years[y]||{}).r||{})[k]||0]);
