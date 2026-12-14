@@ -5,7 +5,7 @@ Offline app (PWA, interface in English; business content — names, milestones, 
 Starting data comes from the **Roadmap** sheet in `Roadmap.xlsx`: the businesses, each with milestones and a BMC. Action items that are not businesses of their own are milestones of the business they grow: JURAGAN content and the team's WMI/CFP/CFA certifications sit in the JURAGAN app, franchising sits in kopiBRU (FMCG), and selling our own funds in the app sits in the investment manager.
 
 ## Tabs
-- **Business**: focused on ticking targets. One card per business unit (kopiBRU, Bakery, myKASIR, ERP, …), sorted by status (**Running** first, then Planned, On hold, Done) then **who starts first** (smallest capital first on the same month) — the same # is used in the flywheel and the planner, with its growth path & stage and a one-line summary (capital · net income · **ROI** per year · **rating** ★ = ecosystem fit 1–5 · status — edit them in **Detail**). Each card shows the **5 nearest open targets** (ticked ones are hidden — “show all” brings them back); businesses outside the shortlist are folded under **Later**.
+- **Business**: focused on ticking targets. One card per business unit (kopiBRU, Bakery, myKASIR, ERP, …), sorted by status (**Running** first, then Planned, On hold, Done) then **who starts first** (smallest capital first on the same month) — the same # is used in the flywheel and the planner, with its growth path & stage and a one-line summary (capital **needed** — the ideal — and capital **allocated** — what is already set aside · net income · **ROI** per year · **rating** ★ = ecosystem fit 1–5 · status — edit them in **Detail**). Each card shows the **5 nearest open targets** (ticked ones are hidden — “show all” brings them back); businesses outside the shortlist are folded under **Later**.
 - **Roadmap**: flywheel (each business's profit funds the next), **growth paths** (stages toward each end goal), the **capital & income planner**, and a year-by-year timeline 2027 → 2050 with targets vs actuals.
 - **BMC**: one business = one Business Model Canvas, as a table.
 
@@ -23,12 +23,12 @@ Put a business in a path and pick its stage from its details; edit or add paths 
 
 ## Flywheel
 Each business's profit builds the cash that unlocks the next: unlocked stages are green, the next one has a gold ring, the rest are locked 🔒.
-**Financial position now** above the wheel is calculated from every business's capital, allocation, net income and status (a business set to **Running** counts its full net income now): stages running, capital in & allocated, **cash flow** per month, **Free cash** (an input: type the cash you have now) and how far it is towards the next unlock.
+**Financial position now** above the wheel is calculated from every business's capital, allocation, net income and status (a business set to **Running** counts its full net income now): stages running, capital allocated vs needed (and how much is short), **cash flow** per month, **Free cash** (an input: type the cash you have now) and how far it is towards the next unlock.
 Each node's coloured ring = its growth path. **Tour** cycles the centre through the businesses; tap any node for its details.
 
 ## Capital & income planner
-Edit a business's capital, the amount **allocated now**, or monthly net income (in the planner table or in its details) and the order and dates update on their own.
-Starter businesses (capital already allocated: kopiBRU, JURAGAN, Kavling) come first; the next businesses go strictly from the smallest capital up.
+Edit a business's capital **needed** (the ideal amount), the amount **allocated now** (already set aside — may be less than needed; the gap shows as “short”), or monthly net income (in the planner table or in its details) and the order and dates update on their own.
+Starter businesses (capital already allocated: kopiBRU, JURAGAN, Kavling) come first and start on what is allocated; the next businesses go strictly from the smallest capital up.
 Cash starts with your **Free cash** (entered in the flywheel: the cash you have now), then each month the cash flow (net income) of running businesses is added; the next business in line **unlocks when that cash covers its capital** (minus what is already allocated). Changing Free cash re-plans the dates. A business with 0 capital unlocks right away.
 Settings: shortlist size (default 25), months to full income, months between new businesses, months after a prerequisite, and whether to fund the smallest capital or the fastest payback first.
 **Running** or **Done** businesses keep their dates; **On hold** ones are skipped.

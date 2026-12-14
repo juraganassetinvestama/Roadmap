@@ -101,8 +101,9 @@ function toV12(d){if(d.v12)return d;if(typeof ID12!=='undefined'){const T=ID12.t
     d.paths.forEach(p=>{p.goal=tr(p.goal);p.story=tr(p.story)})}
   d.v12=1;d.planned=1;return d}
 // v13: Teknolog.ai apps are built in parallel (only ERP waits for myKASIR)
+function toV14(d){if(d.v14)return d;[['i50',65e6,65e6,100e6],['i130',475e6,475e6,500e6]].forEach(([id,c,a,n])=>{const i=d.ideas.find(x=>x.id===id);if(i&&+i.capital===c&&+i.alloc===a)i.capital=n});d.v14=1;d.planned=1;return d}
 function toV13(d){if(d.v13)return d;const p=d.paths.find(x=>x.stages.includes('i13'));if(p){p.parallel=true;const e=d.ideas.find(i=>i.id==='i40');if(e&&!e.after&&p.stages.includes('i40'))e.after='i13'}d.v13=1;d.planned=1;return d}
-let S=toV13(toV12(toV11(toV10(toV9(toV8(toV7(toV6(toV5(toV4(norm(toV3(load())))))))))))),view='ide',statusF='top',unitF='all',bmcIdea=null,openId=null;
+let S=toV14(toV13(toV12(toV11(toV10(toV9(toV8(toV7(toV6(toV5(toV4(norm(toV3(load()))))))))))))),view='ide',statusF='top',unitF='all',bmcIdea=null,openId=null;
 function save(){SL=null;S.updated=new Date().toISOString();try{gsAuto()}catch(e){}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Auto-save failed — download a backup!')}}
 const idea=id=>S.ideas.find(i=>i.id===id);
 const unit=id=>S.units.find(u=>u.id===id);
@@ -140,7 +141,8 @@ function addMonths(d,k){const[y,m,dd]=d.split('-').map(Number),last=dd===new Dat
   return ny+'-'+String(nm).padStart(2,'0')+'-'+String(last?dim:Math.min(dd,dim)).padStart(2,'0')}
 const pinned=i=>i.status==='jalan'||i.status==='selesai'||i.ms.some(m=>m.done);
 // capital still to be paid from income (what is already allocated is paid)
-const own=i=>Math.max(0,(+i.capital||0)-(+i.alloc||0));
+const own=i=>Math.max(0,(+i.capital||0)-(+i.alloc||0));// gap between ideal (needed) and allocated
+const cost=i=>starter(i)?0:own(i);// cash needed to start: a business with an allocation starts on it, the gap to ideal is topped up later
 const funded=i=>(+i.alloc||0)>=(+i.capital||0);
 const payback=i=>+i.income?(+i.capital||0)/+i.income:Infinity;
 const startM=i=>{const s=startOf(i)||i.start||'';return s?mIdx(s.slice(0,7)):null};
@@ -149,13 +151,13 @@ const incAt=(i,t,st)=>live(i)?(+i.income||0):st==null||t<st?0:(+i.income||0)*Mat
 function simulate(){const P=S.plan,f=mIdx(P.from),st={},inc=[],ser=[];let last=-1e9;let cash=0;const fc0=Math.max(f,mIdx(today().slice(0,7)));// cash = free cash (entered, available now) + cash flow saved after; the only source that unlocks
   S.ideas.forEach(i=>{if(pinned(i)||i.status==='tunda'){const t=startM(i);if(t!=null){st[i.id]=t;if(i.status!=='tunda'&&!live(i)&&t>=f)last=Math.max(last,t)}}});
   const pr=P.prio==='payback'?(a,b)=>payback(a)-payback(b):(a,b)=>(+a.capital||0)-(+b.capital||0);
-  const pend=S.ideas.filter(i=>!pinned(i)&&i.status!=='tunda'&&inPlan(i)).sort((a,b)=>(starter(b)-starter(a))||(funded(b)-funded(a))||pr(a,b)||(a.created||0)-(b.created||0));
+  const pend=S.ideas.filter(i=>!pinned(i)&&i.status!=='tunda'&&inPlan(i)).sort((a,b)=>(starter(b)-starter(a))||((cost(b)===0)-(cost(a)===0))||pr(a,b)||(a.created||0)-(b.created||0));
   const ok=(i,t)=>prereqs(i).every(d=>d.status==='tunda'||!(inPlan(d)||pinned(d))||(st[d.id]!=null&&!pend.includes(d)&&t>=st[d.id]+(+P.lag||0)));
   const run=S.ideas.filter(i=>i.status!=='tunda'&&(inPlan(i)||pinned(i)));
   for(let t=f;t<f+12*60;t++){if(t===fc0)cash+=+P.freeCash||0;cash+=run.reduce((a,i)=>a+incAt(i,t,st[i.id]),0);
-    run.forEach(i=>{if(pinned(i)&&!live(i)&&st[i.id]===t&&t>f)cash-=own(i)});
-    while(pend.length){const c=pend.find(i=>ok(i,t)&&own(i)===0&&funded(i))||pend.find(i=>ok(i,t)),go=c&&own(c)===0&&funded(c);if(!c||(!go&&t<last+(+P.gap||0))||cash<own(c))break;
-      cash-=own(c);st[c.id]=t;if(!go)last=t;pend.splice(pend.indexOf(c),1)}
+    run.forEach(i=>{if(pinned(i)&&!live(i)&&st[i.id]===t&&t>f)cash-=cost(i)});
+    while(pend.length){const c=pend.find(i=>ok(i,t)&&cost(i)===0)||pend.find(i=>ok(i,t)),go=c&&cost(c)===0;if(!c||(!go&&t<last+(+P.gap||0))||cash<cost(c))break;
+      cash-=cost(c);st[c.id]=t;if(!go)last=t;pend.splice(pend.indexOf(c),1)}
     ser.push({t,cash,inc:run.reduce((a,i)=>a+incAt(i,t,st[i.id]),0)});
     if(t%12===11)inc.push({y:Math.floor(t/12),inc:run.reduce((a,i)=>a+incAt(i,t,st[i.id]),0),cash});
     if(!pend.length&&t%12===11&&Math.floor(t/12)>=2050)break}
@@ -181,7 +183,7 @@ function render(){$('#bizName').value=S.name;document.title=(S.name||'BizPlanner
 const fitDots=f=>`<i class="dots">${[1,2,3,4,5].map(k=>`<s class="${k<=f?'on':''}"></s>`).join('')}</i>`;
 function card(i){const no=(card.no||{})[i.id];const st=i.steps.filter(s=>s.done).length,md=i.ms.filter(m=>m.done).length,pp=i.ms.length?Math.round(md/i.ms.length*100):0;
   return `<div class="idea ${no?'':'is-later'}" data-id="${i.id}"><button class="ihead" data-open="${i.id}"><div class="r1"><span class="st st-${i.status}">${STATUS[i.status]}</span><span class="ulab">${esc(uname(i.unit))}</span></div>
-  <div class="seqcap">${no?`<b>#${no}</b>`:'<em class="stag later">Later</em>'}${starter(i)?'<em class="stag">Starter</em>':''}${i.capital?`<span>Capital ${rp(i.capital)}${i.alloc?` (${funded(i)?'fully':rp(i.alloc)} allocated)`:''}</span>`:''}${startOf(i)?`<span>${i.income?rp(i.income)+'/mo · ':''}${no?'Starts '+fmt(startOf(i)):''}</span>`:''}</div><div class="fitrow">${i.capital&&i.income?`<span>ROI <b>${Math.round(roi(i)*100)}%</b>/yr</span>`:''}<span title="${esc(i.fitWhy)}">Ecosystem fit ${fitDots(i.fit)}</span></div><h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${i.why?`<p>${esc(i.why.split('\n')[0])}</p>`:''}</button>
+  <div class="seqcap">${no?`<b>#${no}</b>`:'<em class="stag later">Later</em>'}${starter(i)?'<em class="stag">Starter</em>':''}${i.capital?`<span>Needed ${rp(i.capital)}${i.alloc?` · allocated ${rp(i.alloc)}${own(i)?` · short ${rp(own(i))}`:''}`:''}</span>`:''}${startOf(i)?`<span>${i.income?rp(i.income)+'/mo · ':''}${no?'Starts '+fmt(startOf(i)):''}</span>`:''}</div><div class="fitrow">${i.capital&&i.income?`<span>ROI <b>${Math.round(roi(i)*100)}%</b>/yr</span>`:''}<span title="${esc(i.fitWhy)}">Ecosystem fit ${fitDots(i.fit)}</span></div><h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${i.why?`<p>${esc(i.why.split('\n')[0])}</p>`:''}</button>
   <div class="tgt-h"><span>Milestone / target</span><b>${md}/${i.ms.length}</b></div>
   ${i.ms.length?`<div class="pr"><div class="bar"><i style="width:${pp}%"></i></div><span>${pp}%</span></div>`:''}
   <ul class="tgt">${sortMs(i.ms).map(m=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}</span></label>${m.date?`<small>${fmt(m.date)}</small>`:''}</li>`).join('')}</ul>
@@ -224,7 +226,7 @@ function bizCard(i,no){const po=pathOf(i),col=po?po.p.color:'#9a978d',st=unlocke
   const row=m=>`<li class="${m.done?'done':''} ${late(m)?'late':''}"><label><input type="checkbox" class="ck" data-i="${i.id}" data-m="${m.id}" ${m.done?'checked':''}><span>${esc(m.t)}</span></label>${m.date?`<small>${fmt(m.date)}</small>`:''}</li>`;
   return `<div class="idea biz" data-id="${i.id}" style="--pc:${col}"><div class="biz-h"><div>
      <div class="bmeta">${no[i.id]?`<b>#${no[i.id]}</b>`:'<em class="stag later">Later</em>'}${starter(i)?'<em class="stag">Starter</em>':''}<span class="${st}">${st==='on'?'✓ Unlocked':st==='later'?'Not in the shortlist':t!=null?'🔒 Starts '+blnTh(t):'🔒 Locked'}</span></div>
-     <h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${po?`<p class="goal"><i style="background:${col}"></i>${esc(po.p.name)} · stage ${po.k+1} of ${po.p.stages.length}${po.k===po.p.stages.length-1&&po.p.goal?' · 🏁 '+esc(po.p.goal):''}</p>`:''}<p class="bsum">${[i.capital?rp(i.capital)+' capital':'No capital needed',i.income?rp(i.income)+'/mo net':'',i.income?`<span class="nw">ROI <b>${+i.capital?Math.round(roi(i)*100)+'%':'∞'}</b>/yr</span>`:'',`<span class="rate" title="Rating = ecosystem fit ${i.fit||3}/5${i.fitWhy?': '+esc(i.fitWhy):''}">${'★'.repeat(i.fit||3)}<u>${'★'.repeat(5-(i.fit||3))}</u></span>`,STATUS[i.status]].filter(Boolean).join(' · ')}</p></div>
+     <h3>${esc(i.title)||'<span style="color:var(--faint)">Untitled</span>'}</h3>${po?`<p class="goal"><i style="background:${col}"></i>${esc(po.p.name)} · stage ${po.k+1} of ${po.p.stages.length}${po.k===po.p.stages.length-1&&po.p.goal?' · 🏁 '+esc(po.p.goal):''}</p>`:''}<p class="bsum">${[i.capital?rp(i.capital)+' needed'+(i.alloc?` · ${rp(i.alloc)} allocated`:''):'No capital needed',i.income?rp(i.income)+'/mo net':'',i.income?`<span class="nw">ROI <b>${+i.capital?Math.round(roi(i)*100)+'%':'∞'}</b>/yr</span>`:'',`<span class="rate" title="Rating = ecosystem fit ${i.fit||3}/5${i.fitWhy?': '+esc(i.fitWhy):''}">${'★'.repeat(i.fit||3)}<u>${'★'.repeat(5-(i.fit||3))}</u></span>`,STATUS[i.status]].filter(Boolean).join(' · ')}</p></div>
      <button class="lnk" data-open="${i.id}">Detail →</button></div>
    <div class="tgt-h"><span>${ex?'All targets':'Next deadlines'}</span><b>${done.length}/${i.ms.length} done</b></div>
    ${show.length?`<ul class="tgt">${show.map(row).join('')}</ul>`:`<p class="none">${i.ms.length?'All targets done 🎉 — add the next one below.':'No targets yet — add one below.'}</p>`}
@@ -278,7 +280,7 @@ function rSheet(){const i=idea(openId);if(!i)return;const sp=i.steps.filter(s=>s
   $('#sheet').innerHTML=`<div class="sh-top"><button class="back" data-a="close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Back</button><span style="font-size:12.5px;color:var(--faint)">Saved automatically</span></div>
   <textarea class="t-title" data-f="title" rows="1" placeholder="Business name, e.g. Open a second branch">${esc(i.title)}</textarea>
   <div class="seg">${Object.entries(STATUS).map(([k,l])=>`<button data-s="${k}" class="${i.status===k?'on':''}">${l}</button>`).join('')}</div>
-  <div class="money"><label><span class="lbl">Capital needed (Rp)</span><input class="sel" data-pf="capital" value="${nf(i.capital)}" inputmode="numeric" placeholder="0"></label>
+  <div class="money"><label><span class="lbl">Capital needed — ideal (Rp)</span><input class="sel" data-pf="capital" value="${nf(i.capital)}" inputmode="numeric" placeholder="0"></label>
   <label><span class="lbl">Allocated now (Rp)</span><input class="sel" data-pf="alloc" value="${nf(i.alloc)}" inputmode="numeric" placeholder="0"></label>
   <label><span class="lbl">Monthly net income (Rp)</span><input class="sel" data-pf="income" value="${nf(i.income)}" inputmode="numeric" placeholder="0"></label></div>
   <p class="hint">${pinned(i)?'🔒 Running — its dates stay fixed; capital & income still feed the plan.':`Starts <b>${startOf(i)?blnTh(mIdx(startOf(i).slice(0,7))):'—'}</b> as #${seqNo()[i.id]}${i.income&&i.capital?` · pays back in ~${Math.ceil(payback(i))} months`:''}. Change capital, allocation or income and the order updates.`}</p>
@@ -343,10 +345,10 @@ function planner(){const P=S.plan,seq=ideaSeq(),r=simulate(),at=y=>(r.inc.find(x
   <div class="pset">${set('top','Shortlist size (0 = all)',P.top)}${set('ramp','Months to full income',P.ramp)}${set('gap','Months between new businesses',P.gap)}${set('lag','Months after prerequisite',P.lag)}
     <label><span>Fund first</span><select data-pp="prio"><option value="modal" ${P.prio==='modal'?'selected':''}>Smallest capital</option><option value="payback" ${P.prio==='payback'?'selected':''}>Fastest payback</option></select></label></div>
   <div class="pkpi"><div><small>Allocated now</small><b>${rp(S.ideas.reduce((a,i)=>a+(+i.alloc||0),0))||'Rp0'}</b></div><div><small>Monthly income 2030</small><b>${rp(at(2030))||'Rp0'}</b></div><div><small>Monthly income 2040</small><b>${rp(at(2040))||'Rp0'}</b></div><div><small>Last business starts</small><b>${last!=null?blnTh(last):'—'}</b></div>${r.left.length?`<div class="warn"><small>Not funded</small><b>${r.left.length} businesses</b></div>`:''}</div>
-  <div class="ptbl-w"><table class="ptbl"><thead><tr><th>#</th><th>Business</th><th>Capital<small>Rp mn</small></th><th>Allocated<small>Rp mn</small></th><th>Income/mo<small>Rp mn</small></th></tr></thead><tbody>${seq.map((i,n)=>{const t=startM(i),lp=inPlan(i),div=!lp&&n>0&&inPlan(seq[n-1])?`<tr class="pdiv"><td colspan="5">Later — not in the top ${P.top} (lower ROI × ecosystem fit)</td></tr>`:'';
+  <div class="ptbl-w"><table class="ptbl"><thead><tr><th>#</th><th>Business</th><th>Needed<small>ideal · Rp mn</small></th><th>Allocated<small>Rp mn</small></th><th>Income/mo<small>Rp mn</small></th></tr></thead><tbody>${seq.map((i,n)=>{const t=startM(i),lp=inPlan(i),div=!lp&&n>0&&inPlan(seq[n-1])?`<tr class="pdiv"><td colspan="5">Later — not in the top ${P.top} (lower ROI × ecosystem fit)</td></tr>`:'';
     return div+`<tr class="${pinned(i)?'pin':''} ${i.status==='tunda'||!lp?'hold':''}"><td>${lp?n+1:'–'}</td><td><button data-open="${i.id}">${esc(i.title||'Untitled')}</button><small>${pinned(i)?'🔒 ':''}${i.status==='tunda'?'On hold':!lp?'Later':t!=null?blnTh(t):'—'}${starter(i)?' · starter':''}${i.income&&i.capital?` · ROI ${Math.round(roi(i)*100)}%`:''} · fit ${i.fit}/5${(()=>{const po=pathOf(i);return po?` · ${esc(po.p.name)} stage ${po.k+1}`:''})()}</small></td>
-    <td><input data-pf="capital" data-mn data-pid="${i.id}" value="${mn(i.capital)}" inputmode="decimal" placeholder="0" aria-label="Capital"></td><td><input data-pf="alloc" data-mn data-pid="${i.id}" value="${mn(i.alloc)}" inputmode="decimal" placeholder="0" aria-label="Allocated now"></td><td><input data-pf="income" data-mn data-pid="${i.id}" value="${mn(i.income)}" inputmode="decimal" placeholder="0" aria-label="Monthly income"></td></tr>`}).join('')}</tbody></table></div>
-  <p class="hint">Rule: starter businesses (capital already allocated, e.g. kopiBRU, JURAGAN, Kavling) go first — fully allocated ones start right away. The next businesses go strictly from smallest capital up: each month, business income is added to free cash, and the next business starts when cash covers its unallocated capital (minus the loan/partner share). Running businesses (🔒) keep their dates.</p></details>`}
+    <td><input data-pf="capital" data-mn data-pid="${i.id}" value="${mn(i.capital)}" inputmode="decimal" placeholder="0" aria-label="Capital needed (ideal)"></td><td><input data-pf="alloc" data-mn data-pid="${i.id}" value="${mn(i.alloc)}" inputmode="decimal" placeholder="0" aria-label="Allocated now"></td><td><input data-pf="income" data-mn data-pid="${i.id}" value="${mn(i.income)}" inputmode="decimal" placeholder="0" aria-label="Monthly income"></td></tr>`}).join('')}</tbody></table></div>
+  <p class="hint">Rule: starter businesses (capital already allocated, e.g. kopiBRU, JURAGAN, Kavling) go first and start on what is allocated — <b>Needed</b> is the ideal capital, <b>Allocated</b> is what is already set aside; the gap shows as “short”. The next businesses go strictly from smallest capital up: each month, cash flow is added to free cash, and the next business starts when cash covers its needed capital minus anything already allocated. Running businesses (🔒) keep their dates.</p></details>`}
 
 /* ---------- milestones ---------- */
 const YK=[['omzet','Revenue','Rp'],['laba','Net profit','Rp'],['aset','Total assets','Rp'],['emp','Employees','people']];
@@ -374,13 +376,13 @@ function fwData(T){T=T??fwTime();const L=ideaSeq().filter(inPlan),now=T===nowM()
 function fwAt(T){if(!fwSim)fwSim=simulate();const f=mIdx(S.plan.from),r=fwSim.ser.find(x=>x.t===T);return r||(T<f?{t:T,cash:+S.plan.freeCash||0,inc:S.ideas.filter(live).reduce((a,i)=>a+(+i.income||0),0)}:fwSim.ser[fwSim.ser.length-1]||{t:T,cash:0,inc:0})}
 document.addEventListener('change',e=>{const x=e.target.closest('[data-freecash]');if(!x)return;S.plan.freeCash=+String(x.value).replace(/\D/g,'')||0;fwSim=null;plannedToast(reschedule());render()});
 function fwStats(){const T=fwTime(),D=fwData(T),a=fwAt(T),u=D.filter(d=>d.st==='on').length,nd=D.find(d=>d.st==='next');
-  const fc=+S.plan.freeCash||0,need=nd?own(nd.i):0,pc=nd?(need?Math.min(100,Math.round(fc/need*100)):100):100;
+  const fc=+S.plan.freeCash||0,need=nd?cost(nd.i):0,pc=nd?(need?Math.min(100,Math.round(fc/need*100)):100):100;
   const ring=$('#fwNR');if(ring)ring.setAttribute('stroke-dasharray',`${pc} 100`);
   const el=$('#fwStats');if(!el)return;
-  const L=D.map(d=>d.i),on=D.filter(d=>d.st==='on').map(d=>d.i),capIn=on.reduce((s,i)=>s+(+i.capital||0),0),alloc=S.ideas.reduce((s,i)=>s+(+i.alloc||0),0),runRate=on.reduce((s,i)=>s+(+i.income||0),0);
+  const L=D.map(d=>d.i),on=D.filter(d=>d.st==='on').map(d=>d.i),capIn=on.reduce((s,i)=>s+(+i.capital||0),0),alloc=on.reduce((s,i)=>s+(+i.alloc||0),0),short=on.reduce((s,i)=>s+own(i),0),runRate=on.reduce((s,i)=>s+(+i.income||0),0);
   el.innerHTML=`<div class="fw-pos"><b>Financial position now · ${blnTh(T)}</b><button class="lnk" data-goplan>Edit numbers →</button></div>
    <div><small>Running</small><b>${u}<i>/${D.length}</i></b><em>stages unlocked</em></div>
-   <div><small>Capital in</small><b>${shortRp(capIn)||'0'}</b><em>allocated ${shortRp(alloc)||'0'}</em></div>
+   <div><small>Capital allocated</small><b>${shortRp(alloc)||'0'}</b><em>of ${shortRp(capIn)||'0'} needed (ideal)${short?` · short ${shortRp(short)}`:''}</em></div>
    <div><small>Cash flow</small><b>${a.inc?shortRp(a.inc):'0'}<i>/mo</i></b><em>${T<=nowM()?`${S.ideas.filter(live).length} running now · `:''}${shortRp(runRate)||'0'}/mo when ramped</em></div>
    <div class="fw-fc"><label for="fwFC"><small>Free cash</small></label><b><span>Rp</span><input id="fwFC" data-freecash value="${nf(fc)}" inputmode="numeric" placeholder="0" aria-label="Free cash now (Rp)"></b><em>your cash now · pays for the next unlock</em></div>
    <div class="fw-need">${nd?`<small>Next: <b>${esc(nd.i.title.length>40?nd.i.title.slice(0,38)+'…':nd.i.title)}</b></small><span class="bar"><i style="width:${pc}%"></i></span><em>${need?`free cash ${shortRp(Math.min(fc,need))||'0'} of ${shortRp(need)} capital · ${pc}%${pc>=100?' — enough to unlock':''}`:'no capital needed'}${startM(nd.i)!=null?' · unlocks '+blnTh(startM(nd.i)):''}</em>`:'<small>Every stage in the shortlist is unlocked 🎉</small>'}</div>`}
@@ -416,12 +418,12 @@ function fwShow(k){const D=fwData(),n=D.length;if(!n||!$('#fwCenter'))return;k=(
   document.querySelectorAll('.fw-node').forEach(e=>e.classList.toggle('sel',+e.dataset.k===k));
   document.querySelectorAll('.fw-list button').forEach(e=>e.classList.toggle('sel',+e.dataset.fw===k));
   const L=$('#fwList'),B=L&&L.querySelector(`[data-fw="${k}"]`);if(B)L.scrollTo({left:B.parentNode.offsetLeft-L.clientWidth/2+B.offsetWidth/2,behavior:'smooth'});
-  const need=own(i),when=t!=null?blnTh(t):'—';
+  const need=cost(i),when=t!=null?blnTh(t):'—';
   const tag=d.st==='on'?(starter(i)?'<span class="fw-tag on">Starter · unlocked</span>':'<span class="fw-tag on">Unlocked</span>'):d.st==='next'?'<span class="fw-tag next">Next unlock</span>':'<span class="fw-tag lock">🔒 Locked</span>';
   const line=d.st==='on'?(k===n-1?'Its profit spins the wheel again from <b>#1</b>':`Its profit helps unlock <b>#${k+2}</b> ${esc(nx.i.title.length>40?nx.i.title.slice(0,38)+'…':nx.i.title)}`)
     :`Unlocks <b>${when}</b> — when free cash${k?` + cash flow from #1–#${k}`:''} covers its capital (<b>${rp(need)||'Rp0'}</b>)`;
   $('#fwCenter').innerHTML=`${tag}<small>#${k+1} of ${n}${i.unit?' · '+esc(uname(i.unit)):''}</small><h3 data-open="${i.id}">${esc(i.title)}</h3>
-    <em>${i.capital?'Capital '+rp(i.capital):'No capital needed'}${i.income?' · '+rp(i.income)+'/mo':''}${i.income?' · ROI '+Math.round(roi(i)*100)+'%':''}</em>
+    <em>${i.capital?'Needed '+rp(i.capital)+(i.alloc?' · allocated '+rp(i.alloc):''):'No capital needed'}${i.income?' · '+rp(i.income)+'/mo':''}${i.income?' · ROI '+Math.round(roi(i)*100)+'%':''}</em>
     <p class="${d.st==='on'?'out':''}">${line}</p>${(()=>{const po=pathOf(i);return po?`<p class="pathl"><i style="background:${po.p.color}"></i>${esc(po.p.name)} path · stage ${po.k+1} of ${po.p.stages.length}${po.p.goal?' → '+esc(po.p.goal):''}</p>`:''})()}<p class="fitl">Ecosystem fit ${fitDots(i.fit)}</p>`}
 function fwStart(){clearInterval(fwTimer);fwShow(fwStep);if(!fwPaused&&!reduceMotion)fwTimer=setInterval(()=>{if(!$('#fwCenter')||view!=='ms'){clearInterval(fwTimer);return}fwShow(fwStep+1)},2600)}
 function rMs(){const yrs=yearsList(),all=S.ideas.filter(inPlan).flatMap(i=>i.ms.map(m=>({m,i}))),cy=today().slice(0,4);
